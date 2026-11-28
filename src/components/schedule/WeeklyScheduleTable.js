@@ -381,20 +381,20 @@ export default function WeeklyScheduleTable({
   return (
     <div
       id="weekly-schedule-print-container"
-      className="relative bg-linear-to-bl bg-gray-200/40 via-blue-200/80  rounded-2xl shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] border border-slate-200 overflow-hidden p-3 sm:p-5 lg:p-7 space-y-5 sm:space-y-6 w-full max-w-full"
+      className="relative bg-linear-to-bl bg-gray-200/40 via-blue-200/80  rounded-2xl shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] border border-slate-200 overflow-hidden p-3  space-y-5 sm:space-y-6 w-full max-w-full"
     >
       {/* 1) School Header & Visual Branding */}
       <div className="relative">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center text-center md:text-right">
+        <div className="grid grid-cols-1  gap-4 items-center text-center md:text-right">
           {/* Ministry / Department info */}
           <div className="text-xs text-slate-600 space-y-1 font-medium leading-relaxed">
-            <p className="font-bold text-sm text-green-700">{settings?.ministryHeader || "الإدارة العامة للتعليم"}</p>
+            <p className="font-bold text-sm  text-green-700">{settings?.ministryHeader || "الإدارة العامة للتعليم"}</p>
           </div>
 
           {/* School Name & Title */}
           <div className="text-center space-y-1">
                      {/* Logo & Week Info */}
-          <div className="flex flex-col items-center md:items-end justify-center gap-">
+          <div className="flex flex-col items-center  justify-center gap-">
             {settings?.logo ? (
               <img
                 src={getLogoUrl(settings.logo)}

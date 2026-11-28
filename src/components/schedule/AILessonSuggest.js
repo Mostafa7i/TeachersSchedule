@@ -238,7 +238,7 @@ export default function AILessonSuggest({ cell, onApply, peerSchedules = [] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="اقتراحات بناءً على الأسبوع الحالي والأسابيع السابقة"
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black transition-all shadow-xs border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${
+        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[9px] font-black transition-all shadow-xs border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 ${
           open
             ? "bg-violet-600 text-white border-violet-700 ring-2 ring-violet-300"
             : "bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100 hover:border-violet-300"

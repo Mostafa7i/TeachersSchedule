@@ -7,7 +7,6 @@ import { schedulesService, weeksService } from "@/services/schedules.service";
 import { subjectsService } from "@/services/subjects.service";
 import { settingsService } from "@/services/settings.service";
 import TeacherTimetableGrid from "@/components/schedule/TeacherTimetableGrid";
-import LessonPreparationWorkspace from "@/components/schedule/LessonPreparationWorkspace";
 import TeacherOnboardingModal from "@/components/auth/TeacherOnboardingModal";
 import AvailableTimetablesModal from "@/components/schedule/AvailableTimetablesModal";
 import TeacherSettingsView from "@/components/teacher/TeacherSettingsView";
