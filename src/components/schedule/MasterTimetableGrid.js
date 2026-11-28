@@ -34,13 +34,16 @@ export default function MasterTimetableGrid({
   const [isCustomTeacher, setIsCustomTeacher] = useState(false);
   const [customTeacherName, setCustomTeacherName] = useState("");
 
-  const daysList = settings?.workDays || [
-    "الأحد",
-    "الإثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-  ];
+  const daysList =
+    week?.activeDays?.length > 0
+      ? week.activeDays
+      : settings?.workDays || [
+          "الأحد",
+          "الإثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+        ];
   const periodsCount = settings?.periodsCount || 6;
   const periodsList = Array.from({ length: periodsCount }, (_, i) => i + 1);
 

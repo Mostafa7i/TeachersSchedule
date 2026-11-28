@@ -27,6 +27,7 @@ export default function WeekManagerPanel({
   const [saving, setSaving] = useState(false);
 
   // Form
+  const ALL_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"];
   const [formData, setFormData] = useState({
     weekNumber: 1,
     label: "",
@@ -34,6 +35,7 @@ export default function WeekManagerPanel({
     endDate: "",
     academicYear: "1447-1448هـ / 2026-2027م",
     isActive: true,
+    activeDays: [],
   });
 
   // Setup mode (only when creating new week)
@@ -96,6 +98,7 @@ export default function WeekManagerPanel({
       endDate: suggestedEnd.toISOString().split("T")[0],
       academicYear: weeks[weeks.length - 1]?.academicYear || "1447-1448هـ / 2026-2027م",
       isActive: true,
+      activeDays: [],
     });
     setSetupMode(weeks.length > 0 ? "copy_prev" : "empty");
     setSourceWeekId(weeks.length > 0 ? weeks[weeks.length - 1]._id : "");
@@ -111,6 +114,7 @@ export default function WeekManagerPanel({
       endDate: week.endDate ? new Date(week.endDate).toISOString().split("T")[0] : "",
       academicYear: week.academicYear || "1447-1448هـ / 2026-2027م",
       isActive: week.isActive,
+      activeDays: week.activeDays || [],
     });
     setModalOpen(true);
   };
@@ -275,6 +279,11 @@ export default function WeekManagerPanel({
                           <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${status.cls}`}>
                             {status.label}
                           </span>
+                          {week.activeDays?.length > 0 && (
+                            <span className="inline-block mt-1 ms-1.5 text-[10px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                              📅 {week.activeDays.join("، ")}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -415,6 +424,44 @@ export default function WeekManagerPanel({
                 className="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Active Days Override */}
+          <div className="pt-3 border-t border-gray-100">
+            <label className="block text-xs font-bold text-gray-700 mb-2">
+              📅 أيام الدراسة لهذا الأسبوع
+            </label>
+            <div className="flex flex-wrap gap-2 mb-1.5">
+              {ALL_DAYS.map((day) => {
+                const active = formData.activeDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() =>
+                      setFormData((f) => ({
+                        ...f,
+                        activeDays: active
+                          ? f.activeDays.filter((d) => d !== day)
+                          : [...f.activeDays, day],
+                      }))
+                    }
+                    className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all ${
+                      active
+                        ? "bg-blue-600 border-blue-600 text-white shadow-sm"
+                        : "bg-white border-gray-300 text-gray-600 hover:border-blue-400"
+                    }`}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-gray-400">
+              {formData.activeDays.length === 0
+                ? "✅ سيستخدم أيام العمل الافتراضية للمدرسة"
+                : `أيام مختارة: ${formData.activeDays.join("، ")}`}
+            </p>
           </div>
 
           {/* Setup mode — only when creating */}

@@ -24,13 +24,11 @@ export default function TeacherTimetableGrid({
   showPlanStatus = false,
   containerId = "teacher-paper-timetable-container",
 }) {
-  const daysList = settings?.workDays || [
-    "الأحد",
-    "الإثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-  ];
+  const effectiveDays =
+    week?.activeDays?.length > 0
+      ? week.activeDays
+      : settings?.workDays || ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+  const daysList = effectiveDays;
   const periodsCount = settings?.periodsCount || 6;
   const periodsList = Array.from({ length: periodsCount }, (_, i) => i + 1);
 
