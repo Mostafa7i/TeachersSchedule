@@ -202,7 +202,7 @@ export default function TeacherWeeklyPlanPreviewPage({
   };
 
   return (
-    <div className="space-y-4 max-w-full overflow-hidden">
+    <div className="space-y-3 max-w-full overflow-hidden">
       {/* Controls: Week Navigator + Export Buttons */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="flex-1">
@@ -214,10 +214,10 @@ export default function TeacherWeeklyPlanPreviewPage({
             canAdd={false}
           />
         </div>
-        <ExportButtons
+        {/* <ExportButtons
           targetElementId="weekly-schedule-print-container"
           weekLabel={`خطة_الأسبوع_${currentWeek?.label || ""}${selectedClass ? `_فصل_${selectedClass}` : ""}`}
-        />
+        /> */}
       </div>
       {/* Class Filter Bar with Distinct Colors */}
       <div className="bg-white sticky  top-10 rounded-3xl p-2 w-full  border border-gray-200 shadow-xs  items-center justify-between gap-3">

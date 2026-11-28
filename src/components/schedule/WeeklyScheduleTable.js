@@ -30,6 +30,14 @@ export default function WeeklyScheduleTable({
 
   const [mobileLayout, setMobileLayout] = useState("cards"); // "cards" | "table"
   const [selectedMobileDay, setSelectedMobileDay] = useState("__all__"); // "__all__" = show all days
+  const [collapsedDays, setCollapsedDays] = useState(new Set()); // days that are collapsed/closed
+
+  const toggleDayCollapse = (day) =>
+    setCollapsedDays((prev) => {
+      const next = new Set(prev);
+      next.has(day) ? next.delete(day) : next.add(day);
+      return next;
+    });
 
   // Local state for inline editable cell values: { [scheduleId]: { lessonTitle, homework, activities, notes } }
   const [localEdits, setLocalEdits] = useState({});
@@ -373,31 +381,45 @@ export default function WeeklyScheduleTable({
   return (
     <div
       id="weekly-schedule-print-container"
-      className="relative bg-white rounded-4xl shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] border border-slate-200 overflow-hidden p-3 sm:p-5 lg:p-7 space-y-5 sm:space-y-6 w-full max-w-full"
+      className="relative bg-linear-to-bl bg-gray-200/40 via-blue-200/80  rounded-2xl shadow-[0_20px_60px_-35px_rgba(15,23,42,0.45)] border border-slate-200 overflow-hidden p-3 sm:p-5 lg:p-7 space-y-5 sm:space-y-6 w-full max-w-full"
     >
       {/* 1) School Header & Visual Branding */}
-      <div className="relative border-b-2 border-slate-900 pb-5">
+      <div className="relative">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center text-center md:text-right">
           {/* Ministry / Department info */}
           <div className="text-xs text-slate-600 space-y-1 font-medium leading-relaxed">
-            <p className="font-bold text-sm text-green-700">
-              المملكة العربية السعودية
-            </p>
-            <p>{settings?.ministryHeader || "الإدارة العامة للتعليم"}</p>
+            <p className="font-bold text-sm text-green-700">{settings?.ministryHeader || "الإدارة العامة للتعليم"}</p>
           </div>
 
           {/* School Name & Title */}
-          <div className="text-center space-y-1.5">
+          <div className="text-center space-y-1">
+                     {/* Logo & Week Info */}
+          <div className="flex flex-col items-center md:items-end justify-center gap-">
+            {settings?.logo ? (
+              <img
+                src={getLogoUrl(settings.logo)}
+                alt="School Logo"
+                className="h-20 w-auto object-contain"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-black text-lg shadow-xs">
+                🏫
+              </div>
+            )}
+            <div className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
+              {week?.label || "الأسبوع الدراسي"}
+            </div>
+          </div>
             <h2 className="sm:text-2xl font-black text-slate-900 tracking-tight">
               {settings?.schoolName || "مدرسة الشروق التربية"}
             </h2>
-            <div className="inline-flex flex-wrap items-center justify-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-2 py-1.5 rounded-full shadow-xs">
-              <span>الخطة والجدول الدراسي الأسبوعي</span>
+            <div className="inline-flex flex-wrap items-center justify-center gap-1  text-gray-600 text-[10px] sm:text-sm font-bold px-2 py-1.5 rounded-full shadow-xs">
+              <span> الخطة لـ </span>
               {selectedClass ? (
                 <>
                   <span className="text-blue-300">•</span>
                   <span
-                    className={`px-3 py-0.5 rounded-full text-xs font-black shadow-xs ${getClassBadgeStyle(selectedClass).solid}`}
+                    className={`px-2 py-0.5 rounded-full text-xs font-black shadow-xs ${getClassBadgeStyle(selectedClass).solid}`}
                   >
                     فصل: {selectedClass}
                   </span>
@@ -411,7 +433,7 @@ export default function WeeklyScheduleTable({
                 </>
               )}
             </div>
-            <p className="text-xs text-slate-500 font-semibold mt-0.5 inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full">
+            <p className="text-xs text-slate-500 font-semibold inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full">
               {settings?.academicYear || "1447-1448هـ"} —{" "}
               {settings?.term || "الفصل الدراسي الأول"}
             </p>
@@ -430,26 +452,9 @@ export default function WeeklyScheduleTable({
             )}
           </div>
 
-          {/* Logo & Week Info */}
-          <div className="flex flex-col items-center md:items-end justify-center gap-2">
-            {settings?.logo ? (
-              <img
-                src={getLogoUrl(settings.logo)}
-                alt="School Logo"
-                className="h-14 w-auto object-contain"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-black text-lg shadow-xs">
-                🏫
-              </div>
-            )}
-            <div className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
-              {week?.label || "الأسبوع الدراسي"}
-            </div>
-          </div>
+ 
         </div>
       </div>
-
       {unsavedCount > 0 && !readOnly && (
         <div
           className="bg-blue-50 border border-blue-200 text-blue-900 p-3 rounded-2xl flex items-center justify-between gap-2 no-print no-export shadow-xs"
@@ -473,8 +478,8 @@ export default function WeeklyScheduleTable({
         </div>
       )}
       {/* View Switcher Controls on Mobile */}
-      <div className="flex md:hidden items-center justify-between bg-slate-900 p-1.5 rounded-2xl text-xs no-print no-export shadow-sm">
-        <span className="font-bold text-white/80 px-2">طريقة العرض</span>
+      <div className="flex md:hidden items-center justify-between bg-sky-700 p-1 rounded-2xl text-xs no-print no-export shadow-sm">
+        <span className="font-bold  text-white/80 px-2">طريقة العرض</span>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -492,6 +497,8 @@ export default function WeeklyScheduleTable({
           </button>
         </div>
       </div>
+        {/* Line */}
+          <div className="h-0.5 w-full bg-gray-500/80 rounded-full"/>
 
       {/* ========================================================================= */}
       {/* MOBILE CARDS VIEW: Direct Inline Inputs on Phone                          */}
@@ -518,7 +525,7 @@ export default function WeeklyScheduleTable({
 
           return (
             <div
-              className={`rounded-2xl border p-3 text-xs font-bold ${
+              className={`rounded-2xl border p-2 text-xs font-bold ${
                 completedAll
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                   : "bg-amber-50 border-amber-200 text-amber-900"
@@ -530,7 +537,7 @@ export default function WeeklyScheduleTable({
                   <span>
                     {completedAll
                       ? "ممتاز! تم تعبئة جميع الحصص"
-                      : "ملخص إنجاز التحضير"}
+                      : "ملخص إنجاز الخطة :"}
                   </span>
                 </span>
                 <span
@@ -634,16 +641,23 @@ export default function WeeklyScheduleTable({
 
         {/* Render periods — show all days or just the selected one */}
         {(selectedMobileDay === "__all__" ? daysList : [selectedMobileDay]).map(
-          (currentDay) => (
+          (currentDay) => {
+            const isDayCollapsed = collapsedDays.has(currentDay);
+            return (
             <div key={currentDay} className="space-y-3">
-              {/* Day Banner */}
-              <div className="flex items-center justify-between bg-slate-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold sticky top-0 z-10 shadow-sm">
+              {/* Day Banner — click to collapse/expand */}
+              <button
+                type="button"
+                onClick={() => toggleDayCollapse(currentDay)}
+                className="w-full flex items-center justify-between bg-slate-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold sticky top-0 z-10 shadow-sm transition-colors hover:bg-slate-700 active:bg-slate-900"
+              >
                 <span className="flex items-center gap-1.5">
                   <span>📅</span>
                   <span>
                     {currentDay} ({getDayDateFormatted(currentDay)})
                   </span>
                 </span>
+                <span className="flex items-center gap-2">
                 {(() => {
                   const dayMissing = periodsList.reduce((acc, p) => {
                     const slots = scheduleMatrix[currentDay]?.[p] || [];
@@ -667,9 +681,18 @@ export default function WeeklyScheduleTable({
                     </span>
                   );
                 })()}
-              </div>
+                {/* Chevron */}
+                <svg
+                  className={`w-4 h-4 transition-transform duration-200 ${isDayCollapsed ? "rotate-180" : "rotate-0"}`}
+                  fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
+                </svg>
+                </span>
+              </button>
 
-              {/* Period Cards */}
+              {/* Period Cards — hidden when day is collapsed */}
+              {!isDayCollapsed && (
               <div className="space-y-3">
                 {periodsList.map((period) => {
                   const cellEntries =
@@ -996,8 +1019,10 @@ export default function WeeklyScheduleTable({
                   });
                 })}
               </div>
+              )}
             </div>
-          ),
+            );
+          }
         )}
       </div>
 

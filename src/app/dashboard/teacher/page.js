@@ -111,7 +111,7 @@ export default function TeacherDashboardPage() {
           <button
             type="button"
             onClick={() => setAvailableModalOpen(true)}
-            className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-l from-blue-600 to-indigo-600 px-6 py-3 text-xs font-black text-white shadow-md transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:text-sm"
+            className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-linear-to-l from-blue-600 to-indigo-600 px-6 py-3 text-xs font-black text-white shadow-md transition hover:from-blue-700 hover:to-indigo-700 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:text-sm"
           >
             <span aria-hidden="true">📋</span>
             <span>استعراض الجداول المتاحة بالمدرسة</span>
@@ -119,22 +119,18 @@ export default function TeacherDashboardPage() {
         </section>
       )}
 
-      <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-l from-slate-900 via-blue-900 to-indigo-950 p-6 text-white shadow-xl sm:p-8 md:flex-row md:items-center">
-        <div className="max-w-2xl space-y-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-300">
-            <span aria-hidden="true">👨‍🏫</span> بوابة المعلم الرسمية
-          </span>
-          <h1 className="text-2xl font-black sm:text-3xl">مرحباً، {user?.name || "معلمنا"}</h1>
+      <section className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-linear-to-l from-slate-900 via-blue-900 to-indigo-950 p-4 text-white shadow-xl sm:p-8 md:flex-row md:items-center">
+        <div className="max-w-2xl space-y-1">
+          <h1 className="text-xl font-black sm:text-3xl">مرحباً، {user?.name || "معلمنا"}</h1>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="text-xs font-medium text-blue-200">المواد المسندة:</span>
             {user?.subjects?.length ? (
               user.subjects.map((subject) => (
                 <span
                   key={subject._id || subject}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold text-white shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-bold text-white shadow-sm"
                   style={{ backgroundColor: subject.color || "#2563eb" }}
                 >
-                  <span aria-hidden="true">📖</span>
                   <span>{subject.name || subject}</span>
                 </span>
               ))
@@ -144,7 +140,7 @@ export default function TeacherDashboardPage() {
           </div>
         </div>
 
-        <div className="flex w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-4 text-center backdrop-blur-md sm:w-auto sm:px-6">
+        <div className="flex w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-1 text-center backdrop-blur-md sm:w-auto sm:px-6">
           <div>
             <span className="block text-2xl font-black text-white">{loading ? <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p> : totalAssignedClasses}</span>
             <span className="text-[11px] font-semibold text-blue-200">حصصك بالجدول</span>
@@ -162,44 +158,7 @@ export default function TeacherDashboardPage() {
         </div>
       </section>
 
-      {hasIncompletePlan && (
-        <section
-          role="alert"
-          aria-labelledby="incomplete-plan-title"
-          className="rounded-2xl border-2 border-red-300 border-r-8 bg-red-50 p-4 text-red-950 shadow-sm sm:p-5"
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="text-3xl" aria-hidden="true">⚠️</span>
-              <div>
-                <h2 id="incomplete-plan-title" className="text-sm font-black sm:text-base">
-                  تنبيه: توجد بيانات ناقصة في الخطة الأسبوعية
-                </h2>
-                <p className="mt-1 text-xs font-semibold leading-6 text-red-800 sm:text-sm">
-                  يوجد <strong>{incompleteSlotsCount} حصة</strong> تحتاج إلى مراجعة في {currentWeek?.label || "هذا الأسبوع"}.
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                  {missingTitleCount > 0 && (
-                    <span className="rounded-lg bg-red-100 px-2.5 py-1 text-red-800">{missingTitleCount} بدون عنوان درس</span>
-                  )}
-                  {missingHomeworkCount > 0 && (
-                    <span className="rounded-lg bg-red-100 px-2.5 py-1 text-red-800">{missingHomeworkCount} بدون واجب</span>
-                  )}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab("plan")}
-              className="shrink-0 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-            >
-              ✏️ استكمال الخطة الآن
-            </button>
-          </div>
-        </section>
-      )}
-
-      <div className="flex flex-col items-stretch justify-between gap-4 border-b border-gray-200 pb-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col items-stretch justify-between gap-4 border-b border-gray-200 sm:flex-row sm:items-center">
         <nav aria-label="أقسام لوحة المعلم" className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-gray-100 p-1">
           {tabs.map((tab) => (
             <button

@@ -248,7 +248,7 @@ export default function TeacherTimetableGrid({
                 type="button"
                 onClick={() => setSelectedMobileDay(day)}
                 className={
-                  "flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 " +
+                  "shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 " +
                   (isSel
                     ? "bg-blue-600 text-white shadow-sm ring-2 ring-blue-600 ring-offset-1"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200")

@@ -22,23 +22,23 @@ export default function WeekNavigator({
   const handlePrev = () => { if (hasPrev) onSelectWeek(weeks[currentIndex - 1]); };
   const handleNext = () => { if (hasNext) onSelectWeek(weeks[currentIndex + 1]); };
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString("ar-SA", {
-      month: "numeric",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
+  // const formatDate = (dateStr) => {
+  //   if (!dateStr) return "";
+  //   return new Date(dateStr).toLocaleDateString("ar-SA", {
+  //     month: "numeric",
+  //     day: "numeric",
+  //     year: "numeric",
+  //   });
+  // };
 
   return (
-    <div className="flex flex-wrap items-center gap-3 p-1">
+    <div className="flex flex-wrap items-center gap-2 p-1">
       {/* Prev / Select / Next */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <button
           onClick={handlePrev}
           disabled={!hasPrev}
-          className="p-2.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all flex-shrink-0"
+          className="p-2.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all shrink-0"
           title="الأسبوع السابق"
         >
           <svg className="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -46,7 +46,7 @@ export default function WeekNavigator({
           </svg>
         </button>
 
-        <div className="relative flex-1 min-w-[180px] max-w-xs">
+        <div className="relative flex-1 min-w-45 max-w-xs">
           <select
             value={currentWeek?._id || ""}
             onChange={(e) => {
@@ -84,7 +84,7 @@ export default function WeekNavigator({
       </div>
 
       {/* Date range badge */}
-      {currentWeek && (
+      {/* {currentWeek && (
         <div className="flex items-center gap-1.5 bg-blue-50 text-blue-800 px-3.5 py-2 rounded-xl text-xs font-semibold border border-blue-100 flex-shrink-0">
           <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -94,7 +94,7 @@ export default function WeekNavigator({
           <span className="text-blue-300">—</span>
           <span>{formatDate(currentWeek.endDate)}</span>
         </div>
-      )}
+      )} */}
 
       {/* Copy week button */}
       {canCopy && (hasPermission(PERMISSIONS.SCHEDULES_COPY_WEEK) || isAdmin()) && (

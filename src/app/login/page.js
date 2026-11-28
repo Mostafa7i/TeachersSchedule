@@ -161,10 +161,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-linear-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center">
+      <div className="w-full max-w-2xl ">
         {/* School Logo & Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-4">
           <div className="inline-flex items-center justify-center w-40 h-24  rounded-3xl shadow-2xl mb-2 text-4xl">
             <img src="logo.png"/>
           </div>
@@ -177,9 +177,9 @@ export default function LoginPage() {
         </div>
 
         {/* Clean Single Card: Google OAuth Only */}
-        <div className="bg-white rounded-3xl shadow-2xl p-8 border border-gray-100 space-y-6 text-center">
+        <div className="bg-linear-to-br from-slate-800 via-slate-700 to-indigo-950 text-white rounded-3xl shadow-2xl p-8 space-y-4 text-center">
           <div className="space-y-2">
-            <h2 className="text-xl font-black text-gray-900">تسجيل الدخول</h2>
+            <h2 className="text-xl font-black ">تسجيل الدخول</h2>
             <p className="text-xs text-gray-500 font-medium">
               اضغط على الزر أدناه لتسجيل الدخول الفوري بحساب Google
             </p>
@@ -234,7 +234,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-center text-slate-400 text-xs mt-6 font-medium">
+        <p className="text-center text-slate-400 text-xs mt-4 font-medium">
           نظام إدارة الجداول المدرسية &copy; {new Date().getFullYear()}
         </p>
         <p className="text-center text-slate-400 text-xs mt-2 font-semibold">تم تطوير المنصة بواسطة:  مصطفى محمود عبدالهادي</p>

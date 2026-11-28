@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
-      <div className="hidden lg:flex flex-shrink-0">
+      <div className="hidden lg:flex shrink-0">
         <Sidebar />
       </div>
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
