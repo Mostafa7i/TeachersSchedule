@@ -91,7 +91,7 @@ export default function TeacherDashboardPage() {
   ];
 
   return (
-    <main className="space-y-6 p-4 sm:p-6 lg:p-8" dir="rtl">
+    <main className="space-y-6 p-2 sm:p-6 lg:p-8" dir="rtl">
       {totalAssignedClasses === 0 && !loading && (
         <section
           aria-labelledby="empty-schedule-title"

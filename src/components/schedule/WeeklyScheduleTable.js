@@ -709,9 +709,9 @@ export default function WeeklyScheduleTable({
                       return (
                         <div
                           key={`${currentDay}-${period}`}
-                          className="p-3 bg-slate-100/70 border border-slate-200/80 rounded-2xl flex items-center justify-between shadow-2xs"
+                          className="p-2 bg-linear-to-r bg-slate-100/70 via-gray-300 border border-slate-200/80 rounded-2xl flex items-center justify-between shadow-2xs"
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-3">
                             <span className="w-7 h-7 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-black text-xs">
                               {period}
                             </span>
@@ -736,7 +736,7 @@ export default function WeeklyScheduleTable({
                     return (
                       <div
                         key={`${currentDay}-${period}`}
-                        className="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-2xl flex items-center justify-between gap-3 text-xs text-slate-500"
+                        className="p-2 bg-slate-50 border border-dashed border-slate-300 rounded-2xl flex items-center justify-between gap-3 text-xs text-slate-500"
                       >
                         <div>
                           <span className="font-bold block text-slate-700">
@@ -786,7 +786,7 @@ export default function WeeklyScheduleTable({
                     return (
                       <div
                         key={cell._id || `${currentDay}-${period}-${entryIdx}`}
-                        className={`p-4 rounded-2xl border shadow-xs transition-all space-y-3 ${
+                        className={`p-2 rounded-2xl border shadow-xs transition-all space-y-3 ${
                           lockedCell
                             ? "bg-slate-100 border-slate-300 text-slate-700"
                             : isSaved
@@ -799,14 +799,14 @@ export default function WeeklyScheduleTable({
                         }`}
                       >
                         {/* Card Header */}
-                        <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <div className="flex items-center justify-between border-b border-gray-300  pb-2">
                           <div className="flex items-center gap-2">
                             <span className="w-7 h-7 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xs">
                               {period}
                             </span>
                             {cell.className && (
                               <span
-                                className={`text-xs font-black px-2.5 py-0.5 rounded-lg border ${classStyle.badge}`}
+                                className={`text-xs font-black px-2 py-0.5 rounded-lg border ${classStyle.badge}`}
                               >
                                 {cell.className}
                               </span>
@@ -817,17 +817,14 @@ export default function WeeklyScheduleTable({
                                 : cell.subject || "المادة"}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1">
                             {/* Missing fields indicator */}
                             {canEdit && lessonMissing && (
-                              <span className="text-[10px] font-black text-red-600 bg-red-100 px-1.5 py-0.5 rounded-md animate-pulse">
-                                📖 ناقص
-                              </span>
+                              <span className="bg-red-500 p-1 rounded-full animate-pulse"/>
+                              
                             )}
                             {canEdit && homeworkMissing && (
-                              <span className="text-[10px] font-black text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded-md">
-                                📝 ناقص
-                              </span>
+                            <span className="bg-orange-500 p-1 rounded-full animate-pulse"/>
                             )}
                             {isSuperAdmin && onEditCell && (
                               <button
@@ -847,44 +844,20 @@ export default function WeeklyScheduleTable({
                                 <span>تعديل بيانات الحصة</span>
                               </button>
                             )}
-                            {(cell.teacher?.name || cell.customTeacherName) && (
-                              <span className="text-[11px] text-slate-500 font-medium">
-                                👨‍🏫 {cell.teacher?.name || cell.customTeacherName}
-                              </span>
-                            )}
                           </div>
                         </div>
 
-                        {cell.className && canEdit && (
-                          <button
-                            type="button"
-                            disabled={bulkSaving}
-                            onClick={() =>
-                              handleCopyClassData(cell, currentDay, period)
-                            }
-                            className="no-print inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-black text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60"
-                            title="نسخ كل بيانات الفصل للفصول من نفس الفئة"
-                          >
-                            <span aria-hidden="true">⧉</span>
-                            {bulkSaving
-                              ? "جارٍ النسخ..."
-                              : "نسخ كل بيانات الفصل للفئة"}
-                          </button>
-                        )}
+                     
 
                         {/* Inline Form Fields */}
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                           {/* Lesson Title */}
                           <div>
-                            <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center justify-between mb-2">
                               <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                                 <span>📖</span>
-                                <span>عنوان وموضوع الدرس:</span>
-                                {canEdit && lessonMissing && (
-                                  <span className="text-red-500 mr-1">
-                                    (مطلوب ⚠)
-                                  </span>
-                                )}
+                                <span>عنوان الدرس:</span>
+                           
                               </label>
                               {cell._id && (
                                 <AILessonSuggest

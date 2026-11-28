@@ -67,7 +67,7 @@ function DesktopHeader() {
   const { user } = useAuth();
 
   return (
-    <header className="hidden lg:flex bg-white border-b border-gray-200/80 px-6 py-3 items-center justify-between sticky top-0 z-30 shadow-xs">
+    <header className="hidden lg:flex bg-white border-b border-gray-200/80 py-3 items-center justify-between sticky top-0 z-30 shadow-xs">
       <div className="flex items-center gap-2">
         <span className="text-xs font-bold text-slate-500">
           نظام إدارة ومتابعة الجداول المدرسية
@@ -126,7 +126,7 @@ export default function DashboardLayout({ children }) {
   if (user && !user.isProfileComplete && !user.role?.isSystem) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex max-h-screen overflow-hidden bg-gray-50">
       <div className="hidden lg:flex shrink-0">
         <Sidebar />
       </div>
