@@ -156,13 +156,40 @@ export default function PdfTimetableImportModal({
       return;
     }
 
-    const payloadTimetables = parsedTimetables.map((t) => ({
-      extractedName: t.extractedName,
-      action: t.action, // "assign" | "vacant" | "skip"
-      targetTeacherId: t.action === "assign" ? t.matchedTeacherId : null,
-      subjects: t.subjects,
-      entries: t.entries,
-    }));
+    // Auto-fix: any timetable marked "assign" but without a selected teacher
+    // is automatically converted to "vacant" (template) so it won't be lost.
+    // The new teacher can claim it after they register.
+    const autoFixedCount = parsedTimetables.filter(
+      (t) => t.action === "assign" && !t.matchedTeacherId
+    ).length;
+
+    if (autoFixedCount > 0) {
+      // Auto-convert silently and notify
+      setParsedTimetables((prev) =>
+        prev.map((t) =>
+          t.action === "assign" && !t.matchedTeacherId
+            ? { ...t, action: "vacant" }
+            : t
+        )
+      );
+      toast.info(
+        `تنبيه: ${autoFixedCount} جدول لم يُختر لهم معلم — تم تحويلهم تلقائياً إلى جداول شاغرة حتى يختارها المعلمون الجدد عند التسجيل.`
+      );
+      // Brief delay so state updates before we send
+      await new Promise((r) => setTimeout(r, 300));
+    }
+
+    const payloadTimetables = parsedTimetables.map((t) => {
+      // Final safety: never send "assign" without a teacher ID
+      const safeAction = t.action === "assign" && !t.matchedTeacherId ? "vacant" : t.action;
+      return {
+        extractedName: t.extractedName,
+        action: safeAction,
+        targetTeacherId: safeAction === "assign" ? t.matchedTeacherId : null,
+        subjects: t.subjects,
+        entries: t.entries,
+      };
+    });
 
     setConfirming(true);
     try {
@@ -520,21 +547,26 @@ export default function PdfTimetableImportModal({
                     </div>
 
                     {tpl.action === "assign" && (
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <span className="text-xs font-bold text-blue-900 shrink-0">
-                          اختر المعلم:
-                        </span>
-                        <select
-                          value={tpl.matchedTeacherId || ""}
-                          onChange={(e) =>
-                            handleUpdateTimetable(realIndex, {
-                              matchedTeacherId: e.target.value,
-                              matchedTeacherName:
-                                availableTeachers.find((t) => t._id === e.target.value)?.name || "",
-                            })
-                          }
-                          className="flex-1 sm:w-64 px-3 py-1.5 text-xs font-black bg-white border border-blue-300 text-blue-950 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                        >
+                      <div className="flex flex-col gap-2 w-full sm:w-auto">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-blue-900 shrink-0">
+                            اختر المعلم:
+                          </span>
+                          <select
+                            value={tpl.matchedTeacherId || ""}
+                            onChange={(e) =>
+                              handleUpdateTimetable(realIndex, {
+                                matchedTeacherId: e.target.value,
+                                matchedTeacherName:
+                                  availableTeachers.find((t) => t._id === e.target.value)?.name || "",
+                              })
+                            }
+                            className={`flex-1 sm:w-64 px-3 py-1.5 text-xs font-black bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer ${
+                              !tpl.matchedTeacherId
+                                ? "border-2 border-amber-400 text-amber-800"
+                                : "border border-blue-300 text-blue-950"
+                            }`}
+                          >
                           <option value="">-- اختر المعلم من القائمة --</option>
                           {availableTeachers.map((t) => (
                             <option key={t._id} value={t._id}>
@@ -545,6 +577,18 @@ export default function PdfTimetableImportModal({
                             </option>
                           ))}
                         </select>
+                      </div>
+
+                      {/* Warning when assign is selected but no teacher chosen */}
+                      {!tpl.matchedTeacherId && (
+                        <div className="text-[11px] bg-amber-50 border border-amber-300 text-amber-800 font-bold px-3 py-2 rounded-xl flex items-start gap-1.5">
+                          <span className="shrink-0">⚠️</span>
+                          <span>
+                            لم تختر معلماً مسجلاً — سيُحفظ هذا الجدول تلقائياً كـ{" "}
+                            <strong>جدول شاغر</strong> يختاره المعلم عند تسجيله في المنصة.
+                          </span>
+                        </div>
+                      )}
                       </div>
                     )}
                   </div>
