@@ -69,14 +69,32 @@ export default function TeacherDashboardPage() {
 
 
 
-  const totalAssignedClasses = schedules.length;
-  const missingTitleCount = schedules.filter((item) =>
+  const effectiveDays =
+    currentWeek?.activeDays?.length > 0
+      ? currentWeek.activeDays
+      : settings?.workDays || [
+          "الأحد",
+          "الإثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+        ];
+  const periodsCount = settings?.periodsCount || 6;
+  const visibleSchedules = schedules.filter(
+    (item) =>
+      effectiveDays.includes(item.day) &&
+      Number(item.period) >= 1 &&
+      Number(item.period) <= periodsCount,
+  );
+
+  const totalAssignedClasses = visibleSchedules.length;
+  const missingTitleCount = visibleSchedules.filter((item) =>
     isBlank(item.lessonTitle),
   ).length;
-  const missingHomeworkCount = schedules.filter((item) =>
+  const missingHomeworkCount = visibleSchedules.filter((item) =>
     isBlank(item.homework),
   ).length;
-  const incompleteSlotsCount = schedules.filter(
+  const incompleteSlotsCount = visibleSchedules.filter(
     (item) => isBlank(item.lessonTitle) || isBlank(item.homework),
   ).length;
   const completedPlansCount = totalAssignedClasses - missingTitleCount;

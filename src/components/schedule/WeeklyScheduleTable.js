@@ -510,8 +510,11 @@ export default function WeeklyScheduleTable({
       >
         {/* ── Mobile Progress Summary ── */}
         {(() => {
-          const allEditableCells = schedules.filter((c) =>
-            canEditAny ? true : checkCanEditCell(c),
+          const allEditableCells = activeSchedules.filter(
+            (c) =>
+              daysList.includes(c.day) &&
+              periodsList.includes(Number(c.period)) &&
+              (canEditAny ? true : checkCanEditCell(c)),
           );
           const totalCells = allEditableCells.length;
           const missingLesson = allEditableCells.filter((c) =>
