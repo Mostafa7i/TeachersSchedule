@@ -256,6 +256,46 @@ export default function WeeklyScheduleTable({
     setCopyModalCell(sourceCell);
   };
 
+  // Track overall plan completion for the active schedule view
+  const planProgress = useMemo(() => {
+    const cells = activeSchedules.filter(
+      (c) =>
+        daysList.includes(c.day) &&
+        periodsList.includes(Number(c.period)) &&
+        (canEditAny ? true : checkCanEditCell(c)),
+    );
+    const totalCells = cells.length;
+    const missingLesson = cells.filter((c) => {
+      const val = localEdits[c._id]?.lessonTitle ?? c.lessonTitle;
+      return isBlank(val);
+    }).length;
+    const missingHomework = cells.filter((c) => {
+      const val = localEdits[c._id]?.homework ?? c.homework;
+      return isBlank(val);
+    }).length;
+    const completedAll = totalCells > 0 && missingLesson === 0 && missingHomework === 0;
+    const percent = totalCells > 0 ? Math.round(((totalCells - missingLesson) / totalCells) * 100) : 0;
+    return { totalCells, missingLesson, missingHomework, completedAll, percent };
+  }, [activeSchedules, daysList, periodsList, canEditAny, localEdits, user?._id]);
+
+  const prevCompletedRef = useRef(null);
+  const prevWeekIdRef = useRef(week?._id);
+
+  useEffect(() => {
+    if (prevWeekIdRef.current !== week?._id) {
+      prevWeekIdRef.current = week?._id;
+      prevCompletedRef.current = null;
+    }
+    if (planProgress.totalCells === 0) {
+      prevCompletedRef.current = null;
+      return;
+    }
+    if (prevCompletedRef.current === false && planProgress.completedAll) {
+      toast.success("🎉 ممتاز! لقد أنهيت خطة الأسبوع بنجاح بنسبة 100% ✅");
+    }
+    prevCompletedRef.current = planProgress.completedAll;
+  }, [planProgress.completedAll, planProgress.totalCells, week?._id, toast]);
+
   // Save a single row inline
   const handleSaveRow = async (cell) => {
     if (!cell || !cell._id) return;
@@ -483,6 +523,26 @@ export default function WeeklyScheduleTable({
           </button>
         </div>
       )}
+      {/* 100% Plan Completion Success Banner (Desktop & Mobile) */}
+      {planProgress.completedAll && !readOnly && (
+        <div className="no-print no-export flex items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl leading-none">🎉</span>
+            <div>
+              <p className="text-xs sm:text-sm font-black text-emerald-900">
+                أحسنت! لقد أنهيت خطة الأسبوع بنجاح
+              </p>
+              <p className="text-[11px] font-semibold text-emerald-700">
+                تمت تعبئة جميع الحصص والواجبات بنسبة 100%.
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white shadow-xs">
+            100% مكتمل ✓
+          </span>
+        </div>
+      )}
+
       {/* View Switcher Controls on Mobile */}
       <div className="flex md:hidden items-center justify-between bg-sky-700 p-1 rounded-2xl text-xs no-print no-export shadow-sm">
         <span className="font-bold  text-white/80 px-2">طريقة العرض</span>
@@ -545,7 +605,7 @@ export default function WeeklyScheduleTable({
                   {completedAll ? "🎉" : "📋"}
                   <span>
                     {completedAll
-                      ? "ممتاز! تم تعبئة جميع الحصص"
+                      ? "ممتاز! لقد أنهيت خطة الأسبوع بنجاح"
                       : "ملخص إنجاز الخطة :"}
                   </span>
                 </span>

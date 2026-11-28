@@ -139,6 +139,12 @@ export default function TeacherDashboardPage() {
       <section className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-linear-to-l from-slate-900 via-blue-900 to-indigo-950 p-4 text-white shadow-xl sm:p-8 md:flex-row md:items-center">
         <div className="max-w-2xl space-y-1">
           <h1 className="text-xl font-black sm:text-3xl">مرحباً، {user?.name || "معلمنا"}</h1>
+          {!loading && totalAssignedClasses > 0 && !hasIncompletePlan && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-200">
+              <span>🎉</span>
+              <span>أنهيت خطة الأسبوع بنجاح 100%</span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="text-xs font-medium text-blue-200">المواد المسندة:</span>
             {user?.subjects?.length ? (
