@@ -30,10 +30,10 @@ export default function WeeklyScheduleTable({
 
   const [mobileLayout, setMobileLayout] = useState("cards"); // "cards" | "table"
   const [selectedMobileDay, setSelectedMobileDay] = useState("__all__"); // "__all__" = show all days
-  const [collapsedDays, setCollapsedDays] = useState(new Set()); // days that are collapsed/closed
+  const [expandedDays, setExpandedDays] = useState(new Set()); // days that are expanded/open (collapsed by default)
 
-  const toggleDayCollapse = (day) =>
-    setCollapsedDays((prev) => {
+  const toggleDayExpand = (day) =>
+    setExpandedDays((prev) => {
       const next = new Set(prev);
       next.has(day) ? next.delete(day) : next.add(day);
       return next;
@@ -642,13 +642,13 @@ export default function WeeklyScheduleTable({
         {/* Render periods — show all days or just the selected one */}
         {(selectedMobileDay === "__all__" ? daysList : [selectedMobileDay]).map(
           (currentDay) => {
-            const isDayCollapsed = collapsedDays.has(currentDay);
+            const isDayCollapsed = !expandedDays.has(currentDay);
             return (
             <div key={currentDay} className="space-y-3">
               {/* Day Banner — click to collapse/expand */}
               <button
                 type="button"
-                onClick={() => toggleDayCollapse(currentDay)}
+                onClick={() => toggleDayExpand(currentDay)}
                 className="w-full flex items-center justify-between bg-slate-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold sticky top-0 z-10 shadow-sm transition-colors hover:bg-slate-700 active:bg-slate-900"
               >
                 <span className="flex items-center gap-1.5">
