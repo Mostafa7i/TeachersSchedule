@@ -186,7 +186,7 @@ export default function TemplateEntriesEditorModal({
           </span>
           <button
             type="button"
-            // onClick={handleClearAll}
+            onClick={() => setEntries([])}
             className="text-[11px] font-bold text-red-600 hover:text-red-800 underline flex-shrink-0 cursor-pointer"
           >
             تفريغ الجدول بالكامل

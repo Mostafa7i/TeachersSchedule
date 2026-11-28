@@ -1,7 +1,7 @@
 'use client';
 
 // contexts/AuthContext.js — Global auth state + provider
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { authService } from '@/services/auth.service';
@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
     loadUser();
   }, [loadUser]);
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     const res = await authService.login(email, password);
     const loggedUser = res.data?.user || res.data;
     const token = res.data?.token;
@@ -43,9 +43,9 @@ export function AuthProvider({ children }) {
 
     setUser(loggedUser);
     return loggedUser;
-  };
+  }, []);
 
-  const googleLogin = async (payload) => {
+  const googleLogin = useCallback(async (payload) => {
     const res = await authService.googleLogin(payload);
     const loggedUser = res.data?.user || res.data;
     const token = res.data?.token;
@@ -57,23 +57,23 @@ export function AuthProvider({ children }) {
 
     setUser(loggedUser);
     return loggedUser;
-  };
+  }, []);
 
-  const completeProfile = async (payload) => {
+  const completeProfile = useCallback(async (payload) => {
     const res = await authService.completeProfile(payload);
     const updatedUser = res.data?.user || res.data;
     setUser(updatedUser);
     return updatedUser;
-  };
+  }, []);
 
-  const updateProfile = async (payload) => {
+  const updateProfile = useCallback(async (payload) => {
     const res = await authService.updateProfile(payload);
     const updatedUser = res.data?.user || res.data;
     setUser(updatedUser);
     return updatedUser;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await authService.logout();
     } finally {
@@ -82,24 +82,24 @@ export function AuthProvider({ children }) {
       setUser(null);
       router.push('/login');
     }
-  };
+  }, [router]);
 
   // Check if user has a specific permission
-  const hasPermission = (permissionName) => {
+  const hasPermission = useCallback((permissionName) => {
     if (!user) return false;
     const rolePermissions = user.role?.permissions || [];
     // Super admin or system role has all permissions
     if (user.role?.isSystem) return true;
     return rolePermissions.some((p) => p.name === permissionName);
-  };
+  }, [user]);
 
   // Check if user is admin (isSystem role)
-  const isAdmin = () => {
+  const isAdmin = useCallback(() => {
     if (!user) return false;
     return user.role?.isSystem === true;
-  };
+  }, [user]);
 
-  const value = {
+  const value = useMemo(() => ({
     user,
     loading,
     login,
@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
     hasPermission,
     isAdmin,
     refetchUser: loadUser,
-  };
+  }), [user, loading, login, googleLogin, completeProfile, updateProfile, logout, hasPermission, isAdmin, loadUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -363,7 +363,7 @@ export default function AdminPlanCompletionPage() {
     return true;
   });
 
-  if (loading || (!completionData && weeks.length > 0)) {
+  if (loading) {
     return <PlanCompletionSkeleton />;
   }
 

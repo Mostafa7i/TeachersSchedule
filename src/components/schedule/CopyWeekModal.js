@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Modal from "@/components/ui/Modal";
 
 export default function CopyWeekModal({
@@ -13,6 +13,13 @@ export default function CopyWeekModal({
 }) {
   const [targetWeekId, setTargetWeekId] = useState("");
   const [overwrite, setOverwrite] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTargetWeekId("");
+      setOverwrite(false);
+    }
+  }, [isOpen, sourceWeek?._id]);
 
   const availableTargetWeeks = weeks.filter((w) => w._id !== sourceWeek?._id);
 

@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { toPng } from "html-to-image";
-import jsPDF from "jspdf";
 import { useToast } from "@/contexts/ToastContext";
 
 const MAX_CANVAS_DIMENSION = 8000;
@@ -303,6 +301,7 @@ export default function ExportButtons({
         .filter((point) => point > 0 && point < h);
 
       // PNG أوضح بكثير من JPEG للنصوص والخطوط الرفيعة
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(clone, captureOpts);
 
       if (!dataUrl || dataUrl.length < 1500) {
@@ -394,6 +393,7 @@ export default function ExportButtons({
         throw new Error("أبعاد الصورة المُلتقطة غير صالحة");
       }
 
+      const { default: jsPDF } = await import("jspdf");
       if (mode === "fit") {
         const pdfWidthMm = 320; // أوسع شوية عشان التفاصيل
         const pdfHeightMm = (img.height / img.width) * pdfWidthMm;

@@ -395,7 +395,10 @@ export default function TeacherTimetableGrid({
         </div>
 
         <div className="overflow-x-auto w-full schedule-table-wrap">
-          <table className="w-full border-collapse border-2 border-gray-700 text-center min-w-[780px] sm:min-w-[880px]">
+          <table
+            className="w-full border-collapse border-2 border-gray-700 text-center min-w-[780px] sm:min-w-[880px]"
+            style={{ zoom: tableScale / 100 }}
+          >
             <thead>
               {/* Period Numbers & Time Headers */}
               <tr className="bg-gray-100 text-gray-800">

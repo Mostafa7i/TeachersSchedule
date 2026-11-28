@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { toPng, toJpeg } from "html-to-image";
-import jsPDF from "jspdf";
 import { useToast } from "@/contexts/ToastContext";
 import { getLogoUrl } from "@/lib/utils";
 
@@ -422,6 +420,7 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.5,
@@ -456,6 +455,7 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.5,
@@ -544,6 +544,10 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
+      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
+        import("html-to-image"),
+        import("jspdf"),
+      ]);
       // التقاط البطاقة بجودة عالية
       const imgData = await toJpeg(element, {
         backgroundColor: "#ffffff",

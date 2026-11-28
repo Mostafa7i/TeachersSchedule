@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { toPng, toJpeg } from "html-to-image";
-import jsPDF from "jspdf";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { schedulesService } from "@/services/schedules.service";
@@ -340,6 +338,10 @@ export default function LessonPreparationWorkspace({
 
     setExporting(true);
     try {
+      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
+        import("html-to-image"),
+        import("jspdf"),
+      ]);
       const imgData = await toJpeg(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.2,
@@ -430,6 +432,7 @@ export default function LessonPreparationWorkspace({
 
     setExporting(true);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.5,

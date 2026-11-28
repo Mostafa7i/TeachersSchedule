@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { toPng, toJpeg } from "html-to-image";
-import jsPDF from "jspdf";
 import { useToast } from "@/contexts/ToastContext";
 import { getLogoUrl, getClassBadgeStyle } from "@/lib/utils";
 
@@ -27,6 +25,7 @@ export default function SingleLessonPlanModal({
 
     setExporting(true);
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.5,
@@ -54,6 +53,10 @@ export default function SingleLessonPlanModal({
 
     setExporting(true);
     try {
+      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
+        import("html-to-image"),
+        import("jspdf"),
+      ]);
       const imgData = await toJpeg(element, {
         backgroundColor: "#ffffff",
         pixelRatio: 2.2,

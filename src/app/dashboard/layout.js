@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import Sidebar from "@/components/layout/Sidebar";
 
@@ -95,8 +95,9 @@ function DesktopHeader() {
 }
 
 export default function DashboardLayout({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, isAdmin, hasPermission } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -106,8 +107,28 @@ export default function DashboardLayout({ children }) {
     // إعادة توجيه المعلمين الذين لم يكملوا ملفهم الشخصي
     if (!loading && user && !user.isProfileComplete && !user.role?.isSystem) {
       router.push("/complete-profile");
+      return;
     }
-  }, [user, loading, router]);
+    // حماية مسارات الإدارة من المستخدمين غير المصرح لهم
+    if (!loading && user && pathname?.startsWith("/dashboard/admin")) {
+      const adminPermissions = [
+        "users.view",
+        "roles.view",
+        "settings.view",
+        "subjects.view",
+        "weeks.view",
+        "schedules.view",
+        "plan_completion.view",
+        "feedback.view",
+        "audit_logs.view",
+      ];
+      const canAccessAdmin =
+        isAdmin() || adminPermissions.some((p) => hasPermission(p));
+      if (!canAccessAdmin) {
+        router.replace("/dashboard/teacher");
+      }
+    }
+  }, [user, loading, router, pathname, isAdmin, hasPermission]);
 
   if (loading) {
     return (

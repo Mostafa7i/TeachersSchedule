@@ -103,6 +103,7 @@ export function useVersionCheck() {
 
   const checkForUpdate = useCallback(async () => {
     if (isReloadingRef.current) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
     const latest = await fetchLatestVersion();
     if (!latest) return;
@@ -127,14 +128,21 @@ export function useVersionCheck() {
           activeEl.isContentEditable);
 
       if (isUserTyping) {
-        // ننتظر حتى ينتهي المعلم من الحقل الحالي
+        if (activeEl.dataset?.pendingVersionReload === latest) return;
+        if (activeEl.dataset) activeEl.dataset.pendingVersionReload = latest;
+
+        let timeoutId;
         const onBlur = () => {
+          clearTimeout(timeoutId);
           activeEl.removeEventListener("blur", onBlur);
           triggerReload(latest);
         };
         activeEl.addEventListener("blur", onBlur, { once: true });
         // حد أقصى دقيقة واحدة للتحديث حتى لو لم يخرج من الحقل
-        setTimeout(() => triggerReload(latest), 60000);
+        timeoutId = setTimeout(() => {
+          activeEl.removeEventListener("blur", onBlur);
+          triggerReload(latest);
+        }, 60000);
         return;
       }
 

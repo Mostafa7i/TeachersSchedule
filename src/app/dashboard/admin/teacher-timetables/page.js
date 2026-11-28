@@ -483,7 +483,7 @@ export default function AdminTeacherTimetablesPage() {
             <ExportButtons
               targetElementId={
                 activeMainTab === "master"
-                  ? "master-timetable-print-container"
+                  ? "master-timetable-export-container"
                   : "teacher-paper-timetable-container"
               }
               weekLabel={
@@ -1418,10 +1418,10 @@ export default function AdminTeacherTimetablesPage() {
         onClose={() => setPlanModalOpen(false)}
         teacher={selectedTeacher}
         weeks={weeks}
-        currentWeek={selectedWeek}
+        initialWeekId={selectedWeekId}
         subjects={subjects}
         settings={settings}
-        onPlanUpdated={() => {
+        onSaveSuccess={() => {
           if (selectedTeacherId) {
             fetchTeacherSchedule(selectedTeacherId, selectedWeekId);
           }

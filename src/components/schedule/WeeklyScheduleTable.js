@@ -55,18 +55,24 @@ export default function WeeklyScheduleTable({
     hasPermission(PERMISSIONS.SCHEDULES_EDIT_ACTIVITIES) ||
     hasPermission(PERMISSIONS.SCHEDULES_EDIT_NOTES);
 
-  const daysList =
-    week?.activeDays?.length > 0
-      ? week.activeDays
-      : settings?.workDays || [
-          "الأحد",
-          "الإثنين",
-          "الثلاثاء",
-          "الأربعاء",
-          "الخميس",
-        ];
+  const daysList = useMemo(
+    () =>
+      week?.activeDays?.length > 0
+        ? week.activeDays
+        : settings?.workDays || [
+            "الأحد",
+            "الإثنين",
+            "الثلاثاء",
+            "الأربعاء",
+            "الخميس",
+          ],
+    [week?.activeDays, settings?.workDays],
+  );
   const periodsCount = settings?.periodsCount || 6;
-  const periodsList = Array.from({ length: periodsCount }, (_, i) => i + 1);
+  const periodsList = useMemo(
+    () => Array.from({ length: periodsCount }, (_, i) => i + 1),
+    [periodsCount],
+  );
 
   const [tableZoom, setTableZoom] = useState(1);
 

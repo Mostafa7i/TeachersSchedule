@@ -41,7 +41,11 @@ export default function AdminAuditLogsPage() {
   };
 
   useEffect(() => {
-    fetchLogs(1);
+    const timer = setTimeout(() => {
+      setPage(1);
+      fetchLogs(1);
+    }, 350);
+    return () => clearTimeout(timer);
   }, [actionFilter, moduleFilter, search]);
 
   const getActionBadge = (action) => {
