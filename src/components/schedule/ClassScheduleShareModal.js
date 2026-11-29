@@ -657,12 +657,12 @@ export default function ClassScheduleShareModal({
         </div>
 
         {/* ── Action Buttons Bar ── */}
-        <div className="bg-slate-800 px-4 py-2.5 flex items-center gap-2 flex-wrap no-print shrink-0">
+        <div className="bg-slate-800 grid grid-cols-2 px-4 py-2.5 flex items-center gap-2 flex-wrap no-print shrink-0">
           {/* Export PNG */}
           <button
             onClick={handleExportPNG}
             disabled={exporting}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all disabled:opacity-60 cursor-pointer shadow-sm"
+            className="flex  items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all disabled:opacity-60 cursor-pointer shadow-sm"
           >
             <svg
               className="w-3.5 h-3.5"
@@ -744,25 +744,11 @@ export default function ClassScheduleShareModal({
             </svg>
             طباعة
           </button>
-
-          <div className="flex-1" />
-          <p className="text-slate-500 text-[11px] font-medium hidden sm:block">
-            💡 انقر &quot;نسخ كصورة&quot; ثم الصقها مباشرة في واتساب
-          </p>
         </div>
 
         {/* ── The actual shareable card ── */}
         <div className="overflow-y-auto max-h-[75vh] bg-slate-100">
-          <ClassScheduleCard
-            cardId={cardId}
-            className={className}
-            week={week}
-            schedules={classSchedules}
-            settings={settings}
-          />
-        </div>
-
-        {/* ── Mobile class switcher ── */}
+               {/* ── Mobile class switcher ── */}
         {allClasses.length > 1 && (
           <div className="bg-slate-800 px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-print shrink-0 sm:hidden">
             <span className="text-slate-400 text-xs font-bold shrink-0">
@@ -783,6 +769,16 @@ export default function ClassScheduleShareModal({
             ))}
           </div>
         )}
+          <ClassScheduleCard
+            cardId={cardId}
+            className={className}
+            week={week}
+            schedules={classSchedules}
+            settings={settings}
+          />
+        </div>
+
+   
       </div>
     </div>
   );
