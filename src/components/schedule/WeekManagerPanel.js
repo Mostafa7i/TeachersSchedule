@@ -183,12 +183,12 @@ export default function WeekManagerPanel({
   return (
     <>
       {/* Trigger button: shown inline in the week nav bar */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center  gap-2 px-5">
         {/* New week button */}
         <button
           type="button"
           onClick={openAddModal}
-          className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm hover:shadow transition-all"
+          className="flex-1 flex justify-center items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold text-nowrap px-2  py-2.5 rounded-xl shadow-sm hover:shadow transition-all"
           title="إنشاء أسبوع دراسي جديد"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,7 +201,7 @@ export default function WeekManagerPanel({
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all border border-slate-200"
+          className="flex-1 flex justify-center  items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2 text-nowrap  py-2.5 rounded-xl transition-all border border-slate-200"
           title="عرض وإدارة كل الأسابيع"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

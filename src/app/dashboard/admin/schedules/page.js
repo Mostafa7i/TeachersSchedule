@@ -17,6 +17,7 @@ import ExportButtons from "@/components/schedule/ExportButtons";
 import TeacherWeeklyPlanModal from "@/components/schedule/TeacherWeeklyPlanModal";
 import PdfTimetableImportModal from "@/components/schedule/PdfTimetableImportModal";
 import { TableSkeleton } from "@/components/ui";
+import { MoreHorizontalIcon } from "lucide-react";
 
 export default function AdminSchedulesPage() {
   const { user } = useAuth();
@@ -48,6 +49,7 @@ export default function AdminSchedulesPage() {
   const [activeDefaultClass, setActiveDefaultClass] = useState("");
   const [saving, setSaving] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [openBtns, setOpenBtns] = useState(false);
 
   // Compute available classes dynamically purely from active schedules
   const allClassesList = [
@@ -221,27 +223,29 @@ export default function AdminSchedulesPage() {
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white text-lg shadow-sm">▦</span>
               <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-black text-blue-700">إدارة الجداول</span>
             </div>
-            <h1 className="sm:text-2xl font-black text-slate-900 tracking-tight">الخطة والجدول الأسبوعي</h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">تنظيم الحصص، متابعة الخطة، وتجهيز نسخة واضحة للطباعة والمشاركة.</p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center justify-between gap-5 flex-wrap">
           {/* Share for WhatsApp button */}
           <button
             type="button"
             onClick={() => handleOpenShare(selectedClass)}
             aria-label="مشاركة الخطة الأسبوعية عبر واتساب"
-            className="flex items-center gap-2 bg-linear-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white text-xs sm:text-sm font-extrabold px-2 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
+            className="flex flex-1  items-center justify-center gap-2 bg-linear-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 text-white  sm:text-sm font-extrabold p-2  rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
             title="إنشاء بطاقة مصممة للفصل ومشاركتها عبر واتساب"
           >
             <span className="text-base">📲</span>
-            <span>مشاركة الجدول (واتساب)</span>
+            <span>تصدير PDF</span>
           </button>
 
+          <button className="cursor-pointer" title="المزيد" onClick={() => setOpenBtns(!openBtns)}><MoreHorizontalIcon/></button>
+
+          {openBtns &&(
           <ExportButtons
             targetElementId="weekly-schedule-print-container"
             weekLabel={exportFilename}
           />
+          )}
         </div>
         </div>
       </header>
@@ -262,7 +266,6 @@ export default function AdminSchedulesPage() {
             />
           </div>
           {/* Week management actions */}
-          <div className="flex items-center gap-2 flex-shrink-0">
             <WeekManagerPanel
               weeks={weeks}
               currentWeek={currentWeek}
@@ -284,7 +287,6 @@ export default function AdminSchedulesPage() {
                 handleSelectWeek(week);
               }}
             />
-          </div>
         </div>
       </section>
 
