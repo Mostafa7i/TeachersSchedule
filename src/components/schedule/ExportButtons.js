@@ -226,11 +226,15 @@ export default function ExportButtons({
       width: ${targetWidth}px !important;
       min-width: ${targetWidth}px !important;
       max-width: none !important;
+      margin: 0 !important;
       background: #ffffff !important;
       display: block !important;
       visibility: visible !important;
       opacity: 1 !important;
       position: relative !important;
+      left: 0 !important;
+      right: auto !important;
+      top: 0 !important;
       transform: none !important;
       overflow: visible !important;
       direction: rtl !important;
@@ -241,6 +245,29 @@ export default function ExportButtons({
 
     try {
       unclipCloneContent(clone);
+
+      // انتظر تحميل الصور داخل النسخة المستنسخة (مثل شعار المدرسة)
+      const cloneImgs = Array.from(clone.querySelectorAll("img"));
+      if (cloneImgs.length > 0) {
+        await Promise.all(
+          cloneImgs.map(
+            (imgEl) =>
+              new Promise((resolve) => {
+                if (imgEl.complete) {
+                  resolve();
+                  return;
+                }
+                const timer = setTimeout(resolve, 2000);
+                const done = () => {
+                  clearTimeout(timer);
+                  resolve();
+                };
+                imgEl.addEventListener("load", done, { once: true });
+                imgEl.addEventListener("error", done, { once: true });
+              }),
+          ),
+        );
+      }
 
       await yieldToUI();
       await new Promise((r) => setTimeout(r, isMobileDevice() ? 280 : 140));
@@ -261,12 +288,14 @@ export default function ExportButtons({
         );
       }
 
-      const desiredRatio = isMobileDevice()
+      const isMobile = isMobileDevice();
+      const maxDim = isMobile ? 4096 : MAX_CANVAS_DIMENSION;
+      const desiredRatio = isMobile
         ? Math.min(options.pixelRatio || 1.4, 1.5)
         : options.pixelRatio || 2.0;
 
-      const maxRatioByW = MAX_CANVAS_DIMENSION / w;
-      const maxRatioByH = MAX_CANVAS_DIMENSION / h;
+      const maxRatioByW = maxDim / w;
+      const maxRatioByH = maxDim / h;
       const safePixelRatio = Math.max(
         1,
         Math.min(desiredRatio, maxRatioByW, maxRatioByH),

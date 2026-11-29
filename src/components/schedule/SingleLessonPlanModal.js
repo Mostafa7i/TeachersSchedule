@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/contexts/ToastContext";
 import { getLogoUrl, getClassBadgeStyle } from "@/lib/utils";
+import { captureElementOffscreen } from "@/lib/exportCapture";
 
 export default function SingleLessonPlanModal({
   isOpen,
@@ -25,13 +26,9 @@ export default function SingleLessonPlanModal({
 
     setExporting(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.5,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-        },
+      const { dataUrl } = await captureElementOffscreen(element, {
+        targetWidth: 750,
+        format: "png",
       });
 
       const link = document.createElement("a");
@@ -53,18 +50,14 @@ export default function SingleLessonPlanModal({
 
     setExporting(true);
     try {
-      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
-        import("html-to-image"),
+      const [{ dataUrl: imgData }, { default: jsPDF }] = await Promise.all([
+        captureElementOffscreen(element, {
+          targetWidth: 750,
+          format: "jpeg",
+          quality: 0.95,
+        }),
         import("jspdf"),
       ]);
-      const imgData = await toJpeg(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.2,
-        quality: 0.96,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-        },
-      });
 
       const img = new Image();
       img.src = imgData;

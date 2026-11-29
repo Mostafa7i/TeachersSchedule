@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useToast } from "@/contexts/ToastContext";
 import { getLogoUrl } from "@/lib/utils";
+import { captureElementOffscreen } from "@/lib/exportCapture";
 
 // ───────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -147,7 +148,7 @@ function ClassScheduleCard({ className, week, schedules, settings, cardId }) {
         <div className="flex items-center justify-between gap-4">
           {/* Right: school info */}
           <div className="text-right space-y-1">
-            <p className="text-green- text-xs font-medium">
+            <p className="text-blue-100 text-xs font-medium">
               المملكة العربية السعودية • وزارة التعليم
             </p>
             <h1 className="text-xl font-black leading-tight">
@@ -427,17 +428,9 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.5,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-          minWidth: `${Math.max(element.scrollWidth, 600)}px`,
-          width: `${Math.max(element.scrollWidth, 600)}px`,
-        },
-        skipFonts: true,
-        fontEmbedCSS: "",
+      const { dataUrl } = await captureElementOffscreen(element, {
+        targetWidth: 700,
+        format: "png",
       });
 
       const link = document.createElement("a");
@@ -462,12 +455,9 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.5,
-        skipFonts: true,
-        fontEmbedCSS: "",
+      const { dataUrl } = await captureElementOffscreen(element, {
+        targetWidth: 700,
+        format: "png",
       });
 
       // Convert data URL to Blob
@@ -551,23 +541,14 @@ export default function ClassScheduleShareModal({
 
     setExporting(true);
     try {
-      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
-        import("html-to-image"),
+      const [{ dataUrl: imgData }, { default: jsPDF }] = await Promise.all([
+        captureElementOffscreen(element, {
+          targetWidth: 700,
+          format: "jpeg",
+          quality: 0.95,
+        }),
         import("jspdf"),
       ]);
-      // التقاط البطاقة بجودة عالية
-      const imgData = await toJpeg(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.2,
-        quality: 0.96,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-          minWidth: `${Math.max(element.scrollWidth, 600)}px`,
-          width: `${Math.max(element.scrollWidth, 600)}px`,
-        },
-        skipFonts: true,
-        fontEmbedCSS: "",
-      });
 
       // تحميل الصورة لقياس أبعادها
       const img = new Image();
@@ -577,8 +558,8 @@ export default function ClassScheduleShareModal({
         img.onerror = rej;
       });
 
-      // إنشاء PDF بأبعاد تتناسب مع البطاقة (عمودي A4)
-      const pdfWidthMm = 210; // عرض A4
+      // إنشاء PDF بعرض A4 ثابت يتطابق على الكمبيوتر والجوال
+      const pdfWidthMm = 210;
       const pdfHeightMm = (img.height / img.width) * pdfWidthMm;
 
       const pdf = new jsPDF({
@@ -766,7 +747,7 @@ export default function ClassScheduleShareModal({
 
           <div className="flex-1" />
           <p className="text-slate-500 text-[11px] font-medium hidden sm:block">
-            💡 انقر "نسخ كصورة" ثم الصقها مباشرة في واتساب
+            💡 انقر &quot;نسخ كصورة&quot; ثم الصقها مباشرة في واتساب
           </p>
         </div>
 

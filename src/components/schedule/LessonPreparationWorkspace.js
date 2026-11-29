@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { schedulesService } from "@/services/schedules.service";
 import { getLogoUrl, getClassBadgeStyle } from "@/lib/utils";
+import { captureElementOffscreen } from "@/lib/exportCapture";
 import SingleLessonPlanModal from "@/components/schedule/SingleLessonPlanModal";
 import AILessonSuggest from "@/components/schedule/AILessonSuggest";
 
@@ -334,6 +335,29 @@ export default function LessonPreparationWorkspace({
     printWindow.document.close();
   };
 
+  const prepareWorkspaceClone = (element) => (clone) => {
+    // Sync controlled input/textarea values into cloned elements so edits appear in export
+    const origFields = element.querySelectorAll("textarea, input");
+    const cloneFields = clone.querySelectorAll("textarea, input");
+    origFields.forEach((orig, idx) => {
+      const cloned = cloneFields[idx];
+      if (!cloned) return;
+      if (orig.tagName === "TEXTAREA") {
+        cloned.textContent = orig.value;
+      } else {
+        cloned.setAttribute("value", orig.value);
+      }
+    });
+    // Unclip horizontal scroll containers & preserve desktop 3-col header on mobile exports
+    clone.querySelectorAll(".overflow-x-auto").forEach((el) => {
+      el.style.setProperty("overflow", "visible", "important");
+    });
+    clone.querySelectorAll(".md\\:grid-cols-3").forEach((el) => {
+      el.style.setProperty("grid-template-columns", "repeat(3, minmax(0, 1fr))", "important");
+      el.style.setProperty("text-align", "right", "important");
+    });
+  };
+
   // Export full PDF (Continuous full-width)
   const handleExportPDF = async (mode = "fit") => {
     const element = document.getElementById(printContainerId);
@@ -341,21 +365,15 @@ export default function LessonPreparationWorkspace({
 
     setExporting(true);
     try {
-      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
-        import("html-to-image"),
+      const [{ dataUrl: imgData }, { default: jsPDF }] = await Promise.all([
+        captureElementOffscreen(element, {
+          targetWidth: 1150,
+          format: "jpeg",
+          quality: 0.95,
+          afterClone: prepareWorkspaceClone(element),
+        }),
         import("jspdf"),
       ]);
-      const imgData = await toJpeg(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.2,
-        quality: 0.96,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-          minWidth: "1100px",
-          width: "1100px",
-        },
-        filter: (node) => !node.classList?.contains("no-export") && !node.classList?.contains("no-print"),
-      });
 
       const img = new Image();
       img.src = imgData;
@@ -435,16 +453,10 @@ export default function LessonPreparationWorkspace({
 
     setExporting(true);
     try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(element, {
-        backgroundColor: "#ffffff",
-        pixelRatio: 2.5,
-        style: {
-          fontFamily: "'Tajawal', 'Cairo', sans-serif",
-          minWidth: "1100px",
-          width: "1100px",
-        },
-        filter: (node) => !node.classList?.contains("no-export") && !node.classList?.contains("no-print"),
+      const { dataUrl } = await captureElementOffscreen(element, {
+        targetWidth: 1150,
+        format: "png",
+        afterClone: prepareWorkspaceClone(element),
       });
 
       const link = document.createElement("a");
