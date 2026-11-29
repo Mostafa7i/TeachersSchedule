@@ -439,12 +439,15 @@ export default function WeekManagerPanel({
                     key={day}
                     type="button"
                     onClick={() =>
-                      setFormData((f) => ({
-                        ...f,
-                        activeDays: active
+                      setFormData((f) => {
+                        const updated = active
                           ? f.activeDays.filter((d) => d !== day)
-                          : [...f.activeDays, day],
-                      }))
+                          : [...f.activeDays, day];
+                        return {
+                          ...f,
+                          activeDays: ALL_DAYS.filter((d) => updated.includes(d)),
+                        };
+                      })
                     }
                     className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all ${
                       active

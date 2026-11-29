@@ -38,13 +38,16 @@ export default function LessonPreparationWorkspace({
 
   const printContainerId = "lesson-preparation-print-workspace";
 
-  const daysList = settings?.workDays || [
-    "الأحد",
-    "الإثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-  ];
+  const daysList =
+    week?.activeDays?.length > 0
+      ? week.activeDays
+      : settings?.workDays || [
+          "الأحد",
+          "الإثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+        ];
   const periodsCount = settings?.periodsCount || 6;
   const periodsList = Array.from({ length: periodsCount }, (_, i) => i + 1);
 

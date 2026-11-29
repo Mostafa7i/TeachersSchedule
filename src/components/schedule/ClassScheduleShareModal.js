@@ -79,7 +79,11 @@ const PERIOD_COLORS = [
 
 function getDayDate(dayName, weekStartDate) {
   if (!weekStartDate) return "";
-  const start = new Date(weekStartDate);
+  const rawStartDate = String(weekStartDate);
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(rawStartDate)
+    ? new Date(`${rawStartDate}T00:00:00`)
+    : new Date(rawStartDate);
+  if (Number.isNaN(start.getTime())) return "";
   const startIdx = start.getDay();
   const targetIdx = ARABIC_DAYS.indexOf(dayName);
   if (targetIdx === -1) return "";
@@ -99,13 +103,16 @@ function getDayDate(dayName, weekStartDate) {
 // ───────────────────────────────────────────────────────────────────────────────
 
 function ClassScheduleCard({ className, week, schedules, settings, cardId }) {
-  const workDays = settings?.workDays || [
-    "الأحد",
-    "الإثنين",
-    "الثلاثاء",
-    "الأربعاء",
-    "الخميس",
-  ];
+  const workDays =
+    week?.activeDays?.length > 0
+      ? week.activeDays
+      : settings?.workDays || [
+          "الأحد",
+          "الإثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+        ];
   const periodsCount = settings?.periodsCount || 6;
   const periods = Array.from({ length: periodsCount }, (_, i) => i + 1);
 
