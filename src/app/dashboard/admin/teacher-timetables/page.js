@@ -1,6 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  Sparkles,
+  Trash2,
+  Search,
+  UserCheck,
+  Upload,
+  Plus,
+  Edit3,
+  Unlock,
+  AlertTriangle,
+  RefreshCw,
+} from "lucide-react";
 import { useToast } from "@/contexts/ToastContext";
 import { usersService } from "@/services/users.service";
 import { weeksService, schedulesService } from "@/services/schedules.service";
@@ -45,6 +57,13 @@ export default function AdminTeacherTimetablesPage() {
 
   // Timetable Templates (Vacant Slots)
   const [templates, setTemplates] = useState([]);
+  const [templatesMeta, setTemplatesMeta] = useState({
+    duplicateCount: 0,
+    legacySlotUsersCount: 0,
+  });
+  const [templateFilter, setTemplateFilter] = useState("all"); // "all" | "unclaimed" | "claimed"
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [cleaningUp, setCleaningUp] = useState(false);
   const [newTemplateModalOpen, setNewTemplateModalOpen] = useState(false);
   const [newTemplateData, setNewTemplateData] = useState({
     name: "",
@@ -84,11 +103,77 @@ export default function AdminTeacherTimetablesPage() {
   // Plan Modal
   const [planModalOpen, setPlanModalOpen] = useState(false);
 
-  // 1. Load Initial Metadata
-  useEffect(() => {
-    const init = async () => {
+  const fetchTemplates = useCallback(async () => {
+    try {
+      const res = await timetableTemplatesService.getAll({ includeAll: true });
+      setTemplates(res.data || []);
+      if (res.meta) {
+        setTemplatesMeta({
+          duplicateCount: res.meta.duplicateCount || 0,
+          legacySlotUsersCount: res.meta.legacySlotUsersCount || 0,
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const fetchWeekData = useCallback(
+    async (weekId = selectedWeekId) => {
+      if (!weekId) return;
       try {
         setLoading(true);
+        const res = await schedulesService.getByWeek(weekId);
+        const raw = res.data?.schedules || [];
+        // Deduplicate to guarantee clean rendering
+        const seen = new Set();
+        const clean = [];
+        for (const s of raw) {
+          const key = `${s.day}_${s.period}_${s.teacher?._id || s.teacher || s.customTeacherName || ""}_${(s.className || "").trim()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            clean.push(s);
+          }
+        }
+        setAllWeekSchedules(clean);
+      } catch {
+        // ignore
+      } finally {
+        setLoading(false);
+      }
+    },
+    [selectedWeekId],
+  );
+
+  const fetchTeacherSchedule = useCallback(
+    async (teacherId = selectedTeacherId, weekId = selectedWeekId) => {
+      if (!teacherId || !weekId) return;
+      try {
+        const res = await schedulesService.getTeacherTimetable(teacherId, weekId);
+        const raw = res.data?.schedules || [];
+        // Deduplicate to guarantee strictly 1 schedule per slot
+        const seen = new Set();
+        const clean = [];
+        for (const s of raw) {
+          const key = `${s.day}_${s.period}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            clean.push(s);
+          }
+        }
+        setSingleSchedules(clean);
+      } catch {
+        toast.error("فشل جلب جدول حصص المعلم");
+      }
+    },
+    [selectedTeacherId, selectedWeekId, toast],
+  );
+
+  // 1. Load Initial Metadata
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      try {
         const [teachersRes, weeksRes, currentWeekRes, subjectsRes, settingsRes] =
           await Promise.all([
             usersService.getTeachers(),
@@ -98,7 +183,11 @@ export default function AdminTeacherTimetablesPage() {
             settingsService.get(),
           ]);
 
-        const teachersList = teachersRes.data || [];
+        if (cancelled) return;
+        const rawTeachers = teachersRes.data || [];
+        const teachersList = rawTeachers.filter(
+          (t) => t && !String(t.email || "").startsWith("slot_"),
+        );
         const weeksList = weeksRes.data || [];
         const currentWeek = currentWeekRes.data || weeksList[0] || null;
         setTeachers(teachersList);
@@ -109,83 +198,96 @@ export default function AdminTeacherTimetablesPage() {
         if (teachersList.length > 0) setSelectedTeacherId(teachersList[0]._id);
         if (currentWeek?._id) setSelectedWeekId(currentWeek._id);
       } catch {
-        toast.error("فشل تحميل البيانات الأساسية");
+        if (!cancelled) toast.error("فشل تحميل البيانات الأساسية");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     init();
-    fetchTemplates();
-  }, []);
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchTemplates();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchTemplates, toast]);
 
-  const fetchTemplates = async () => {
+  const handleCleanupDuplicates = async () => {
+    setCleaningUp(true);
     try {
-      const res = await timetableTemplatesService.getAll({ includeAll: true });
-      setTemplates(res.data || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchWeekData = async (weekId = selectedWeekId) => {
-    if (!weekId) return;
-    try {
-      setLoading(true);
-      const res = await schedulesService.getByWeek(weekId);
-      const raw = res.data?.schedules || [];
-      // Deduplicate to guarantee clean rendering
-      const seen = new Set();
-      const clean = [];
-      for (const s of raw) {
-        const key = `${s.day}_${s.period}_${s.teacher?._id || s.teacher || s.customTeacherName || ""}_${(s.className || "").trim()}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          clean.push(s);
-        }
-      }
-      setAllWeekSchedules(clean);
-    } catch {
-      // ignore
+      const res = await timetableTemplatesService.cleanupDuplicates();
+      toast.success(res.message || "تم تنظيف المكررات والشواغر القديمة بنجاح");
+      const [teachersRes] = await Promise.all([
+        usersService.getTeachers(),
+        fetchTemplates(),
+        fetchWeekData(selectedWeekId),
+      ]);
+      const cleanTeachers = (teachersRes.data || []).filter(
+        (t) => t && !String(t.email || "").startsWith("slot_"),
+      );
+      setTeachers(cleanTeachers);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "فشل تنظيف المكررات");
     } finally {
-      setLoading(false);
+      setCleaningUp(false);
     }
   };
 
-  const fetchTeacherSchedule = async (
-    teacherId = selectedTeacherId,
-    weekId = selectedWeekId,
-  ) => {
-    if (!teacherId || !weekId) return;
+  const handleQuickAssignSuggested = async (tpl) => {
+    if (!tpl?.suggestedTeacher?._id) return;
+    setAssigning(true);
     try {
-      const res = await schedulesService.getTeacherTimetable(teacherId, weekId);
-      const raw = res.data?.schedules || [];
-      // Deduplicate to guarantee strictly 1 schedule per slot
-      const seen = new Set();
-      const clean = [];
-      for (const s of raw) {
-        const key = `${s.day}_${s.period}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          clean.push(s);
-        }
-      }
-      setSingleSchedules(clean);
-    } catch {
-      toast.error("فشل جلب جدول حصص المعلم");
+      const res = await timetableTemplatesService.assignToTeacher(
+        tpl._id,
+        tpl.suggestedTeacher._id,
+        selectedWeekId || undefined,
+      );
+      toast.success(res.message || "تم ربط الجدول بالمعلم المسجل بنجاح");
+      fetchTemplates();
+      fetchWeekData(selectedWeekId);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "فشل ربط الجدول");
+    } finally {
+      setAssigning(false);
     }
   };
 
-  useEffect(() => {
-    if (selectedWeekId) {
-      fetchWeekData(selectedWeekId);
-    }
-  }, [selectedWeekId]);
+  const filteredTemplates = useMemo(() => {
+    const q = templateSearch.trim().toLowerCase();
+    return templates.filter((tpl) => {
+      if (templateFilter === "unclaimed" && tpl.isClaimed) return false;
+      if (templateFilter === "claimed" && !tpl.isClaimed) return false;
+      if (!q) return true;
+      const matchName = tpl.name?.toLowerCase().includes(q);
+      const matchClaimed = tpl.claimedBy?.name?.toLowerCase().includes(q);
+      const matchSubj = tpl.subjects?.some((s) =>
+        s.name?.toLowerCase().includes(q),
+      );
+      return matchName || matchClaimed || matchSubj;
+    });
+  }, [templates, templateFilter, templateSearch]);
 
   useEffect(() => {
-    if (selectedTeacherId && selectedWeekId) {
-      fetchTeacherSchedule(selectedTeacherId, selectedWeekId);
-    }
-  }, [selectedTeacherId, selectedWeekId]);
+    if (!selectedWeekId) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchWeekData(selectedWeekId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedWeekId, fetchWeekData]);
+
+  useEffect(() => {
+    if (!selectedTeacherId || !selectedWeekId) return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) fetchTeacherSchedule(selectedTeacherId, selectedWeekId);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTeacherId, selectedWeekId, fetchTeacherSchedule]);
 
   const selectedTeacher = teachers.find((t) => t._id === selectedTeacherId);
   const selectedWeek = weeks.find((w) => w._id === selectedWeekId);
@@ -396,7 +498,11 @@ export default function AdminTeacherTimetablesPage() {
       setTargetTeacherId("");
 
       const teachersRes = await usersService.getTeachers();
-      setTeachers(teachersRes.data || []);
+      setTeachers(
+        (teachersRes.data || []).filter(
+          (t) => t && !String(t.email || "").startsWith("slot_"),
+        ),
+      );
       fetchTemplates();
       fetchWeekData(selectedWeekId);
     } catch (err) {
@@ -728,138 +834,222 @@ export default function AdminTeacherTimetablesPage() {
           </div>
         ) : (
           /* ========================================================== */
-          /* TAB 3: TIMETABLE TEMPLATES & PDF IMPORT (Vacant Slots)     */
+          /* TAB 3: CLEAN VACANT SLOTS & PDF IMPORT                     */
           /* ========================================================== */
-          <div className="space-y-6 p-4 sm:p-6">
-            {/* Header & Quick Action Banner */}
-            <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-3xl p-6 shadow-lg border border-emerald-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-              <div className="space-y-1.5">
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  إدارة الشواغر واستيراد الجداول
-                </span>
-                <h3 className="text-xl font-black">
-                  الجداول الشاغرة وقوالب المعلمين الجدد
+          <div className="space-y-5 p-4 sm:p-6">
+            {/* Simple Action Header */}
+            <div className="rounded-3xl bg-gradient-to-bl from-slate-900 via-emerald-950 to-teal-950 text-white p-5 sm:p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="text-lg sm:text-xl font-black">
+                  إدارة الجداول الشاغرة واستيراد PDF
                 </h3>
-                <p className="text-xs text-emerald-100/80 max-w-xl leading-relaxed">
-                  أنشئ جداول حصص مسبقة بدون حسابات وهمية، أو استورد جداول المدرسة بالكامل من ملف PDF دفعة واحدة لتوزيعها على المعلمين أو إتاحتها كشواغر جاهزة للملتحقين الجدد.
+                <p className="text-xs text-emerald-100/85 max-w-xl leading-relaxed">
+                  الشاغر مخصص فقط للمعلّم غير المسجل على المنصة بعد. عند استيراد
+                  PDF، يتم ربط المعلمين المسجلين تلقائياً ومنع أي تكرار.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPdfModalOpen(true)}
-                  className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
                 >
-                  <span className="text-base">📥</span>
-                  <span>استيراد الجداول من PDF</span>
+                  <Upload className="w-4 h-4" />
+                  <span>استيراد ومطابقة PDF</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setNewTemplateModalOpen(true)}
-                  className="px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-900 font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer border border-white"
+                  className="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-900 font-black text-xs rounded-xl shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span className="text-base">➕</span>
-                  <span>إنشاء جدول شاغر جديد</span>
+                  <Plus className="w-4 h-4" />
+                  <span>إضافة شاغر يدوي</span>
                 </button>
               </div>
             </div>
 
-            {/* Quick Stats Summary */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <span className="text-xs font-bold text-slate-500 block mb-1">إجمالي القوالب والشواغر</span>
-                <span className="text-2xl font-black text-slate-900">{templates.length}</span>
+            {/* Duplicate & Legacy Fake Teacher Cleanup Alert */}
+            {(templatesMeta.duplicateCount > 0 ||
+              templatesMeta.legacySlotUsersCount > 0) && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-amber-950">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="text-xs space-y-0.5">
+                    <p className="font-black">
+                      يوجد تكرارات أو حسابات شواغر قديمة بحاجة للتنظيف
+                    </p>
+                    <p className="text-amber-800">
+                      {templatesMeta.duplicateCount > 0 &&
+                        `${templatesMeta.duplicateCount} جدول شاغر مكرر`}
+                      {templatesMeta.duplicateCount > 0 &&
+                        templatesMeta.legacySlotUsersCount > 0 &&
+                        " • "}
+                      {templatesMeta.legacySlotUsersCount > 0 &&
+                        `${templatesMeta.legacySlotUsersCount} حساب معلم وهمي/مكرر من استيرادات سابقة`}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCleanupDuplicates}
+                  disabled={cleaningUp}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${cleaningUp ? "animate-spin" : ""}`}
+                  />
+                  <span>
+                    {cleaningUp
+                      ? "جاري التنظيف..."
+                      : "تنظيف المكررات الآن"}
+                  </span>
+                </button>
               </div>
-              <div className="bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200">
-                <span className="text-xs font-bold text-emerald-700 block mb-1">🟢 شواغر متاحة للاختيار</span>
-                <span className="text-2xl font-black text-emerald-800">
-                  {templates.filter((t) => !t.isClaimed).length}
-                </span>
+            )}
+
+            {/* Clean Filter Tabs + Search */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                {[
+                  { key: "all", label: `الكل (${templates.length})` },
+                  {
+                    key: "unclaimed",
+                    label: `متاح كشاغر (${templates.filter((t) => !t.isClaimed).length})`,
+                  },
+                  {
+                    key: "claimed",
+                    label: `تم تعيينه (${templates.filter((t) => t.isClaimed).length})`,
+                  },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setTemplateFilter(tab.key)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      templateFilter === tab.key
+                        ? "bg-slate-900 text-white shadow-2xs"
+                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-              <div className="bg-blue-50/50 p-4 rounded-2xl border border-blue-200">
-                <span className="text-xs font-bold text-blue-700 block mb-1">🔒 جداول تم تعيينها</span>
-                <span className="text-2xl font-black text-blue-800">
-                  {templates.filter((t) => t.isClaimed).length}
-                </span>
-              </div>
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <span className="text-xs font-bold text-slate-500 block mb-1">المعلمون المسجلون</span>
-                <span className="text-2xl font-black text-slate-900">{teachers.length}</span>
+
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:w-56">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={templateSearch}
+                    onChange={(e) => setTemplateSearch(e.target.value)}
+                    placeholder="بحث باسم الشاغر أو المادة..."
+                    className="w-full pr-8 pl-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                {templates.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCleanupDuplicates}
+                    disabled={cleaningUp}
+                    title="فحص وإزالة أي شواغر مكررة"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span className="hidden sm:inline">فحص التكرار</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Templates List */}
-            {templates.length === 0 ? (
-              <div className="bg-slate-50/60 rounded-3xl p-12 border border-slate-200 text-center space-y-3">
-                <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-2xl mx-auto border border-emerald-200">
-                  📋
-                </div>
-                <h4 className="text-base font-black text-gray-900">
-                  لا توجد جداول شاغرة حالياً
+            {/* Templates Grid */}
+            {filteredTemplates.length === 0 ? (
+              <div className="bg-slate-50/70 rounded-3xl p-10 border border-dashed border-slate-300 text-center space-y-3">
+                <h4 className="text-sm font-black text-slate-800">
+                  {templates.length === 0
+                    ? "لا توجد جداول شاغرة حالياً"
+                    : "لا توجد نتائج تطابق الفلتر الحالي"}
                 </h4>
-                <p className="text-xs text-gray-500 max-w-md mx-auto">
-                  يمكنك إنشاء جدول شاغر الآن أو استيراده من PDF وتعبئة حصصه مسبقاً ليكون جاهزاً عندما يسجل أي معلم جديد في المدرسة.
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  {templates.length === 0
+                    ? "عند استيراد ملف PDF، أي معلم غير مسجل على المنصة سيظهر هنا تلقائياً كجدول شاغر حتى يسجل."
+                    : "جرّب تغيير التبويب أو مسح كلمة البحث."}
                 </p>
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setPdfModalOpen(true)}
-                    className="px-4 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>📥</span>
-                    <span>استيراد من PDF</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewTemplateModalOpen(true)}
-                    className="px-5 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl hover:bg-emerald-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>➕</span>
-                    <span>إنشاء جدول شاغر جديد</span>
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {templates.map((tpl) => (
+                {filteredTemplates.map((tpl) => (
                   <div
                     key={tpl._id}
-                    className={`bg-white border-2 rounded-3xl p-5 transition-all flex flex-col justify-between space-y-4 ${
+                    className={`bg-white border rounded-2xl p-4 transition-all flex flex-col justify-between gap-3.5 ${
                       tpl.isClaimed
-                        ? "border-gray-200 bg-gray-50/40 opacity-90"
-                        : "border-emerald-100 hover:border-emerald-500 hover:shadow-lg"
+                        ? "border-slate-200 bg-slate-50/50"
+                        : tpl.suggestedTeacher
+                          ? "border-blue-300 shadow-xs"
+                          : "border-emerald-200 hover:border-emerald-400 hover:shadow-md"
                     }`}
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
-                          {tpl.isClaimed ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full mb-1">
-                              🔒 تم الاختيار ({tpl.claimedBy?.name || "معلم مسجل"})
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mb-1">
-                              🟢 شاغر متاح للاختيار
-                            </span>
-                          )}
-                          <h4 className="text-base font-black text-gray-900">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                            {tpl.isClaimed ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                                معيّن: {tpl.claimedBy?.name || "معلم"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                شاغر متاح
+                              </span>
+                            )}
+                            {tpl.isDuplicate && (
+                              <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
+                                مكرر
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="text-sm font-black text-slate-900 truncate">
                             {tpl.name}
                           </h4>
                         </div>
-                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-black text-xs px-2.5 py-1 rounded-xl flex-shrink-0">
+                        <span className="bg-slate-100 text-slate-700 font-black text-[11px] px-2.5 py-1 rounded-lg shrink-0">
                           {tpl.entries?.length || 0} حصة
                         </span>
                       </div>
 
+                      {/* Smart suggestion if teacher ALREADY exists on platform */}
+                      {!tpl.isClaimed && tpl.suggestedTeacher && (
+                        <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold text-blue-700">
+                              هذا المعلم مسجل على المنصة بالفعل:
+                            </p>
+                            <p className="text-xs font-black text-blue-950 truncate">
+                              {tpl.suggestedTeacher.name}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickAssignSuggested(tpl)}
+                            disabled={assigning}
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                          >
+                            ربط فوري
+                          </button>
+                        </div>
+                      )}
+
                       {/* Subjects */}
-                      {tpl.subjects && tpl.subjects.length > 0 && (
+                      {tpl.subjects?.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {tpl.subjects.map((sub) => (
                             <span
                               key={sub._id}
-                              className="text-[11px] font-bold px-2 py-0.5 rounded-lg border"
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-md border"
                               style={{
                                 backgroundColor:
                                   (sub.color || "#3b82f6") + "15",
@@ -872,84 +1062,54 @@ export default function AdminTeacherTimetablesPage() {
                           ))}
                         </div>
                       )}
-
-                      {/* Classes summary */}
-                      {tpl.entries && tpl.entries.length > 0 && (
-                        <div className="text-xs text-gray-500">
-                          <span className="text-gray-400 font-bold block mb-1 text-[11px]">
-                            الفصول:
-                          </span>
-                          <div className="flex flex-wrap gap-1">
-                            {[
-                              ...new Set(
-                                tpl.entries
-                                  .map((e) => e.className)
-                                  .filter(Boolean),
-                              ),
-                            ].map((c) => (
-                              <span
-                                key={c}
-                                className="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-[10px] font-bold border border-gray-200"
-                              >
-                                {c}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </div>
 
-                    <div className="pt-3 border-t border-gray-100 space-y-2">
+                    {/* Clean Actions */}
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingTemplate(tpl)}
-                        className="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        title="تعديل الحصص"
                       >
-                        <span>✏️</span>
-                        <span>
-                          تعديل وتعبئة حصص الجدول ({tpl.entries?.length || 0})
-                        </span>
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>الحصص</span>
                       </button>
 
-                      <div className="flex items-center gap-2">
-                        {tpl.isClaimed ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUnclaimTemplate(tpl._id, tpl.name)
-                            }
-                            className="flex-1 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-black shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                            title="إلغاء تعيين هذا الجدول وإتاحته مجدداً كجدول شاغر للمعلمين الجدد"
-                          >
-                            <span>🔓</span>
-                            <span>إلغاء التعيين (إتاحته كشاغر)</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedTemplateForAssign(tpl);
-                              setTargetTeacherId("");
-                              setAssignModalOpen(true);
-                            }}
-                            className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
-                          >
-                            <span>👤</span>
-                            <span>تعيين لمدرس مسجل</span>
-                          </button>
-                        )}
-
+                      {tpl.isClaimed ? (
                         <button
                           type="button"
                           onClick={() =>
-                            handleDeleteTemplate(tpl._id, tpl.name)
+                            handleUnclaimTemplate(tpl._id, tpl.name)
                           }
-                          className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
-                          title="حذف الجدول الشاغر"
+                          className="flex-1 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <span>🗑️</span>
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>إتاحة كشاغر</span>
                         </button>
-                      </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTemplateForAssign(tpl);
+                            setTargetTeacherId(tpl.suggestedTeacher?._id || "");
+                            setAssignModalOpen(true);
+                          }}
+                          className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>تعيين لمعلم</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTemplate(tpl._id, tpl.name)}
+                        className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl cursor-pointer"
+                        title="حذف الشاغر"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 ))}

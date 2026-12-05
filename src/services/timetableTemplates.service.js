@@ -62,4 +62,10 @@ export const timetableTemplatesService = {
     const { data } = await api.post(`/schedules/templates/${id}/unclaim`);
     return data;
   },
+
+  /** Admin: cleanup duplicate templates and legacy placeholder slot_* users */
+  async cleanupDuplicates() {
+    const { data } = await api.post("/schedules/templates/cleanup");
+    return data;
+  },
 };
