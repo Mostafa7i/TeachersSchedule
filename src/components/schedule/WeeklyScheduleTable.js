@@ -12,6 +12,20 @@ import CopyClassDataModal from "@/components/schedule/CopyClassDataModal";
 
 const isBlank = (value) => !value || String(value).trim() === "";
 
+const isHomeworkExemptSubject = (subject) => {
+  const name =
+    typeof subject === "object" ? subject?.name || "" : String(subject || "");
+  return /بدنية|رياضة|حياتية/.test(name.trim());
+};
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 export default function WeeklyScheduleTable({
   week,
   schedules = [],
@@ -88,13 +102,25 @@ export default function WeeklyScheduleTable({
     });
   }, [daysList.join("|")]);
 
-  // Filter schedules if a specific class is selected
+  // Support single string or array of class names for multi-class filtering
+  const selectedClassesList = useMemo(() => {
+    if (Array.isArray(selectedClass)) {
+      return selectedClass.map((c) => String(c || "").trim()).filter(Boolean);
+    }
+    const single = String(selectedClass || "").trim();
+    return single ? [single] : [];
+  }, [selectedClass]);
+
+  const singleSelectedClass =
+    selectedClassesList.length === 1 ? selectedClassesList[0] : "";
+
+  // Filter schedules if one or more classes are selected
   const activeSchedules = useMemo(() => {
-    if (!selectedClass) return schedules;
-    return schedules.filter(
-      (s) => (s.className || "").trim() === selectedClass.trim(),
+    if (selectedClassesList.length === 0) return schedules;
+    return schedules.filter((s) =>
+      selectedClassesList.includes((s.className || "").trim()),
     );
-  }, [schedules, selectedClass]);
+  }, [schedules, selectedClassesList]);
 
   // Group schedules by day and period
   const scheduleMatrix = useMemo(() => {
@@ -256,45 +282,213 @@ export default function WeeklyScheduleTable({
     setCopyModalCell(sourceCell);
   };
 
-  // Track overall plan completion for the active schedule view
-  const planProgress = useMemo(() => {
-    const cells = activeSchedules.filter(
-      (c) =>
-        daysList.includes(c.day) &&
-        periodsList.includes(Number(c.period)) &&
-        (canEditAny ? true : checkCanEditCell(c)),
-    );
-    const totalCells = cells.length;
-    const missingLesson = cells.filter((c) => {
-      const val = localEdits[c._id]?.lessonTitle ?? c.lessonTitle;
-      return isBlank(val);
-    }).length;
-    const missingHomework = cells.filter((c) => {
-      const val = localEdits[c._id]?.homework ?? c.homework;
-      return isBlank(val);
-    }).length;
-    const completedAll = totalCells > 0 && missingLesson === 0 && missingHomework === 0;
-    const percent = totalCells > 0 ? Math.round(((totalCells - missingLesson) / totalCells) * 100) : 0;
-    return { totalCells, missingLesson, missingHomework, completedAll, percent };
-  }, [activeSchedules, daysList, periodsList, canEditAny, localEdits, user?._id]);
+  // Full-week plan completion audit across all active days/periods (respects PE/life-skills homework exemption)
+  const fullWeekAudit = useMemo(() => {
+    const editableCells = schedules
+      .filter(
+        (c) =>
+          daysList.includes(c.day) &&
+          periodsList.includes(Number(c.period)) &&
+          (canEditAny ? true : checkCanEditCell(c)),
+      )
+      .sort((a, b) => {
+        const dayDiff = daysList.indexOf(a.day) - daysList.indexOf(b.day);
+        if (dayDiff !== 0) return dayDiff;
+        return Number(a.period) - Number(b.period);
+      });
+
+    const missingItems = [];
+    let missingLesson = 0;
+    let missingHomework = 0;
+
+    editableCells.forEach((c) => {
+      const lessonVal = localEdits[c._id]?.lessonTitle ?? c.lessonTitle;
+      const homeworkVal = localEdits[c._id]?.homework ?? c.homework;
+      const exemptHomework = isHomeworkExemptSubject(c.subject);
+
+      const isLessonMissing = isBlank(lessonVal);
+      const isHomeworkMissing = !exemptHomework && isBlank(homeworkVal);
+
+      if (isLessonMissing) missingLesson += 1;
+      if (isHomeworkMissing) missingHomework += 1;
+
+      if (isLessonMissing || isHomeworkMissing) {
+        const subjectName =
+          typeof c.subject === "object"
+            ? c.subject?.name || "مادة"
+            : c.subject || "مادة";
+        missingItems.push({
+          id: c._id,
+          day: c.day,
+          period: Number(c.period),
+          className: (c.className || "").trim() || "عام",
+          subjectName,
+          missingLesson: isLessonMissing,
+          missingHomework: isHomeworkMissing,
+        });
+      }
+    });
+
+    const totalCells = editableCells.length;
+    const completedAll = totalCells > 0 && missingItems.length === 0;
+    const percent =
+      totalCells > 0
+        ? Math.round(((totalCells - missingItems.length) / totalCells) * 100)
+        : 0;
+
+    return {
+      totalCells,
+      missingLesson,
+      missingHomework,
+      missingItems,
+      completedAll,
+      percent,
+    };
+  }, [schedules, daysList, periodsList, canEditAny, localEdits, user?._id]);
 
   const prevCompletedRef = useRef(null);
   const prevWeekIdRef = useRef(week?._id);
 
+  // Fire SweetAlert strictly ONCE when the teacher finishes the week's plan (100%)
   useEffect(() => {
     if (prevWeekIdRef.current !== week?._id) {
       prevWeekIdRef.current = week?._id;
       prevCompletedRef.current = null;
     }
-    if (planProgress.totalCells === 0) {
+
+    if (readOnly || !enableInlineEdit || fullWeekAudit.totalCells === 0) {
       prevCompletedRef.current = null;
       return;
     }
-    if (prevCompletedRef.current === false && planProgress.completedAll) {
-      toast.success("🎉 ممتاز! لقد أنهيت خطة الأسبوع بنجاح بنسبة 100% ✅");
+
+    const storageKey =
+      week?._id && user?._id
+        ? `swal_plan_completed_${user._id}_${week._id}`
+        : null;
+
+    if (prevCompletedRef.current === false && fullWeekAudit.completedAll) {
+      const alreadyShown =
+        storageKey &&
+        typeof window !== "undefined" &&
+        localStorage.getItem(storageKey) === "1";
+
+      if (!alreadyShown) {
+        if (storageKey && typeof window !== "undefined") {
+          localStorage.setItem(storageKey, "1");
+        }
+        import("sweetalert2").then(({ default: Swal }) => {
+          Swal.fire({
+            icon: "success",
+            title: "تم إنهاء خطة الأسبوع بنجاح!",
+            text: `ممتاز! أكملت جميع الدروس والواجبات (${fullWeekAudit.totalCells} حصة) في ${week?.label || "هذا الأسبوع"}.`,
+            confirmButtonText: "حسناً",
+            confirmButtonColor: "#059669",
+          });
+        });
+      }
     }
-    prevCompletedRef.current = planProgress.completedAll;
-  }, [planProgress.completedAll, planProgress.totalCells, week?._id, toast]);
+
+    prevCompletedRef.current = fullWeekAudit.completedAll;
+  }, [
+    fullWeekAudit.completedAll,
+    fullWeekAudit.totalCells,
+    week?._id,
+    week?.label,
+    user?._id,
+    readOnly,
+    enableInlineEdit,
+  ]);
+
+  const scrollToMissingSlot = (item) => {
+    if (!item) return;
+    setSelectedMobileDay("__all__");
+    setExpandedDays((prev) => {
+      const next = new Set(prev);
+      next.add(item.day);
+      return next;
+    });
+    setTimeout(() => {
+      const candidates = Array.from(
+        document.querySelectorAll(
+          `[data-slot-key="${CSS.escape(`${item.day}-${item.period}`)}"]`,
+        ),
+      );
+      const visibleTarget =
+        candidates.find((el) => el.offsetParent !== null) || candidates[0];
+      visibleTarget?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+  };
+
+  const handleCheckPlanCompletion = async () => {
+    const { default: Swal } = await import("sweetalert2");
+
+    if (fullWeekAudit.totalCells === 0) {
+      await Swal.fire({
+        icon: "info",
+        title: "لا توجد حصص مسندة",
+        text: "لا توجد حصص قابلة للتعديل في هذا الأسبوع للتحقق منها.",
+        confirmButtonText: "حسناً",
+        confirmButtonColor: "#2563eb",
+      });
+      return;
+    }
+
+    if (fullWeekAudit.completedAll) {
+      await Swal.fire({
+        icon: "success",
+        title: "الخطة مكتملة ومنتهية 100%",
+        text: `جميع حصص الأسبوع (${fullWeekAudit.totalCells} حصة) مكتملة ولا توجد أي نواقص في الدروس أو الواجبات.`,
+        confirmButtonText: "ممتاز",
+        confirmButtonColor: "#059669",
+      });
+      return;
+    }
+
+    const itemsHtml = fullWeekAudit.missingItems
+      .map((item) => {
+        const missingParts = [
+          item.missingLesson ? "عنوان الدرس" : null,
+          item.missingHomework ? "الواجب" : null,
+        ].filter(Boolean);
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #fecaca;background:#fef2f2;border-radius:10px;text-align:right;font-size:12px;">
+            <div>
+              <div style="font-weight:800;color:#1e293b;">${escapeHtml(item.day)} — الحصة ${item.period}</div>
+              <div style="color:#475569;font-size:11px;">فصل: ${escapeHtml(item.className)} • ${escapeHtml(item.subjectName)}</div>
+            </div>
+            <span style="background:#dc2626;color:#fff;padding:3px 8px;border-radius:999px;font-weight:700;font-size:11px;white-space:nowrap;">
+              ناقص: ${escapeHtml(missingParts.join(" و"))}
+            </span>
+          </div>
+        `;
+      })
+      .join("");
+
+    const result = await Swal.fire({
+      icon: "warning",
+      title: `توجد نواقص في الخطة (${fullWeekAudit.missingItems.length} حصة)`,
+      html: `
+        <div dir="rtl" style="text-align:right;font-family:inherit;">
+          <p style="font-size:13px;color:#475569;margin-bottom:10px;">
+            إجمالي الحصص غير المكتملة: <strong style="color:#b91c1c;">${fullWeekAudit.missingItems.length}</strong> من أصل <strong>${fullWeekAudit.totalCells}</strong> حصة:
+          </p>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;padding:2px;">
+            ${itemsHtml}
+          </div>
+        </div>
+      `,
+      showDenyButton: true,
+      confirmButtonText: "إغلاق",
+      denyButtonText: "الانتقال لأول حصة ناقصة",
+      confirmButtonColor: "#475569",
+      denyButtonColor: "#2563eb",
+    });
+
+    if (result.isDenied && fullWeekAudit.missingItems[0]) {
+      scrollToMissingSlot(fullWeekAudit.missingItems[0]);
+    }
+  };
 
   // Save a single row inline
   const handleSaveRow = async (cell) => {
@@ -461,14 +655,17 @@ export default function WeeklyScheduleTable({
             </h2>
             <div className="inline-flex flex-wrap items-center justify-center gap-1  text-gray-600 text-[10px] sm:text-sm font-bold px-2 py-1.5 rounded-full shadow-xs">
               <span> الخطة لـ </span>
-              {selectedClass ? (
+              {selectedClassesList.length > 0 ? (
                 <>
                   <span className="text-blue-300">•</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-black shadow-xs ${getClassBadgeStyle(selectedClass).solid}`}
-                  >
-                    فصل: {selectedClass}
-                  </span>
+                  {selectedClassesList.map((cls) => (
+                    <span
+                      key={cls}
+                      className={`px-2 py-0.5 rounded-full text-xs font-black shadow-xs ${getClassBadgeStyle(cls).solid}`}
+                    >
+                      فصل: {cls}
+                    </span>
+                  ))}
                 </>
               ) : (
                 <>
@@ -484,15 +681,15 @@ export default function WeeklyScheduleTable({
               {settings?.term || "الفصل الدراسي الأول"}
             </p>
 
-            {selectedClass && onShareClass && (
+            {singleSelectedClass && onShareClass && (
               <div className="pt-1 no-print no-export">
                 <button
                   type="button"
-                  onClick={() => onShareClass(selectedClass)}
+                  onClick={() => onShareClass(singleSelectedClass)}
                   className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-1 rounded-xl shadow-xs transition-all cursor-pointer"
                 >
                   <span>📲</span>
-                  <span>مشاركة جدول {selectedClass} عبر واتساب</span>
+                  <span>مشاركة جدول {singleSelectedClass} عبر واتساب</span>
                 </button>
               </div>
             )}
@@ -523,23 +720,39 @@ export default function WeeklyScheduleTable({
           </button>
         </div>
       )}
-      {/* 100% Plan Completion Success Banner (Desktop & Mobile) */}
-      {planProgress.completedAll && !readOnly && (
-        <div className="no-print no-export flex items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-900 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xl leading-none">🎉</span>
-            <div>
-              <p className="text-xs sm:text-sm font-black text-emerald-900">
-                أحسنت! لقد أنهيت خطة الأسبوع بنجاح
-              </p>
-              <p className="text-[11px] font-semibold text-emerald-700">
-                تمت تعبئة جميع الحصص والواجبات بنسبة 100%.
-              </p>
-            </div>
+      {/* Verify Plan Completion Action Bar */}
+      {!readOnly && enableInlineEdit && fullWeekAudit.totalCells > 0 && (
+        <div className="no-print no-export flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/50 px-3.5 py-2.5 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <span
+              className={`w-2.5 h-2.5 rounded-full ${
+                fullWeekAudit.completedAll ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+            <span>
+              حالة الخطة:{" "}
+              <strong
+                className={
+                  fullWeekAudit.completedAll
+                    ? "text-emerald-700"
+                    : "text-amber-700"
+                }
+              >
+                {fullWeekAudit.completedAll
+                  ? "مكتملة 100%"
+                  : `${fullWeekAudit.missingItems.length} حصة بها نواقص`}
+              </strong>
+            </span>
           </div>
-          <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white shadow-xs">
-            100% مكتمل ✓
-          </span>
+
+          <button
+            type="button"
+            onClick={handleCheckPlanCompletion}
+            className="inline-flex w-full justify-center items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-blue-700 px-3.5 py-2 text-xs font-black text-white shadow-xs transition-colors cursor-pointer"
+          >
+            <span>🔍</span>
+            <span>تأكد من انتهاء الخطة</span>
+          </button>
         </div>
       )}
 
@@ -586,56 +799,41 @@ export default function WeeklyScheduleTable({
           const missingLesson = allEditableCells.filter((c) =>
             isBlank(getCellValue(c, "lessonTitle")),
           ).length;
-          const missingHomework = allEditableCells.filter((c) =>
-            isBlank(getCellValue(c, "homework")),
+          const missingHomework = allEditableCells.filter(
+            (c) =>
+              !isHomeworkExemptSubject(c.subject) &&
+              isBlank(getCellValue(c, "homework")),
           ).length;
-          const completedAll = missingLesson === 0 && missingHomework === 0;
-          if (totalCells === 0) return null;
+          if (totalCells === 0 || (missingLesson === 0 && missingHomework === 0)) {
+            return null;
+          }
 
           return (
-            <div
-              className={`rounded-2xl border p-2 text-xs font-bold ${
-                completedAll
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-amber-50 border-amber-200 text-amber-900"
-              }`}
-            >
+            <div className="rounded-2xl border p-2 text-xs font-bold bg-amber-50 border-amber-200 text-amber-900">
               <div className="flex items-center justify-between mb-2">
                 <span className="flex items-center gap-1.5">
-                  {completedAll ? "🎉" : "📋"}
-                  <span>
-                    {completedAll
-                      ? "ممتاز! لقد أنهيت خطة الأسبوع بنجاح"
-                      : "ملخص إنجاز الخطة :"}
-                  </span>
+                  📋
+                  <span>ملخص إنجاز الخطة :</span>
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                    completedAll
-                      ? "bg-emerald-600 text-white"
-                      : "bg-amber-600 text-white"
-                  }`}
-                >
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white">
                   {Math.round(
                     ((totalCells - missingLesson) / totalCells) * 100,
                   )}
                   %
                 </span>
               </div>
-              {!completedAll && (
-                <div className="flex items-center gap-3 flex-wrap">
-                  {missingLesson > 0 && (
-                    <span className="flex items-center gap-1 text-red-700 bg-red-100 px-2 py-0.5 rounded-lg">
-                      📖 {missingLesson} درس ناقص
-                    </span>
-                  )}
-                  {missingHomework > 0 && (
-                    <span className="flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-lg">
-                      📝 {missingHomework} واجب ناقص
-                    </span>
-                  )}
-                </div>
-              )}
+              <div className="flex items-center gap-3 flex-wrap">
+                {missingLesson > 0 && (
+                  <span className="flex items-center gap-1 text-red-700 bg-red-100 px-2 py-0.5 rounded-lg">
+                    📖 {missingLesson} درس ناقص
+                  </span>
+                )}
+                {missingHomework > 0 && (
+                  <span className="flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-lg">
+                    📝 {missingHomework} واجب ناقص
+                  </span>
+                )}
+              </div>
             </div>
           );
         })()}
@@ -821,7 +1019,7 @@ export default function WeeklyScheduleTable({
                                 null,
                                 currentDay,
                                 period,
-                                selectedClass,
+                                singleSelectedClass,
                               )
                             }
                             className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-blue-700"
@@ -855,6 +1053,7 @@ export default function WeeklyScheduleTable({
                     return (
                       <div
                         key={cell._id || `${currentDay}-${period}-${entryIdx}`}
+                        data-slot-key={`${currentDay}-${period}`}
                         className={`p-2 rounded-2xl border shadow-xs transition-all space-y-3 ${
                           lockedCell
                             ? "bg-slate-100 border-slate-300 text-slate-700"
@@ -903,7 +1102,7 @@ export default function WeeklyScheduleTable({
                                     cell,
                                     currentDay,
                                     period,
-                                    cell.className || selectedClass,
+                                    cell.className || singleSelectedClass,
                                   )
                                 }
                                 className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-black text-blue-700 transition hover:bg-blue-100"
@@ -1137,7 +1336,7 @@ export default function WeeklyScheduleTable({
                 <th className="border border-slate-700 px-2 py-3 w-14 text-center font-bold">
                   الحصة
                 </th>
-                {!selectedClass && (
+                {!singleSelectedClass && (
                   <th className="border border-slate-700 p-2 w-28 font-bold text-center">
                     الفصل
                   </th>
@@ -1190,6 +1389,7 @@ export default function WeeklyScheduleTable({
                   return (
                     <tr
                       key={`${day}-${period}`}
+                      data-slot-key={`${day}-${period}`}
                       className={`${dayBg} hover:bg-amber-100/40 transition-colors ${!canEdit ? "bg-slate-100/90 text-slate-700" : ""} ${
                         isDirty
                           ? "bg-amber-50/70"
@@ -1232,8 +1432,8 @@ export default function WeeklyScheduleTable({
                         </span>
                       </td>
 
-                      {/* Class Column if in "All Classes" View with Distinct Colors */}
-                      {!selectedClass && (
+                      {/* Class Column if viewing All or Multiple Classes */}
+                      {!singleSelectedClass && (
                         <td
                           className={`border border-slate-300 p-2 text-center align-middle ${daySeparation}`}
                         >
@@ -1291,7 +1491,7 @@ export default function WeeklyScheduleTable({
                                 👨‍🏫 {cell.teacher?.name || cell.customTeacherName}
                               </p>
                             )}
-                            {cell.className && selectedClass && (
+                            {cell.className && singleSelectedClass && (
                               <span
                                 className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border ${getClassBadgeStyle(cell.className).badge}`}
                               >
@@ -1557,7 +1757,7 @@ export default function WeeklyScheduleTable({
                                     cell,
                                     day,
                                     period,
-                                    cell.className || selectedClass,
+                                    cell.className || singleSelectedClass,
                                   )
                                 }
                                 className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[10px] font-black text-white shadow-sm transition hover:bg-blue-700"
@@ -1572,7 +1772,7 @@ export default function WeeklyScheduleTable({
                           <button
                             type="button"
                             onClick={() =>
-                              onEditCell(null, day, period, selectedClass)
+                              onEditCell(null, day, period, singleSelectedClass)
                             }
                             className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-black text-white shadow-sm transition hover:bg-blue-700"
                             title="إضافة حصة وتحديد المادة والمدرس والفصل"

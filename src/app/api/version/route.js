@@ -5,7 +5,7 @@ export const revalidate = 0;
 
 // رقم الإصدار — يُحدَّث تلقائياً عند كل push
 // DO NOT EDIT MANUALLY — updated by scripts/push.js
-export const APP_VERSION = "1796497488364";
+export const APP_VERSION = "1797024998045";
 
 export async function GET() {
   return NextResponse.json(

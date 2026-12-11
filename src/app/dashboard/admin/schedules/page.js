@@ -31,10 +31,16 @@ export default function AdminSchedulesPage() {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Filters & Class Selection
-  const [selectedClass, setSelectedClass] = useState("");
+  // Filters & Class Selection (supports selecting multiple classes simultaneously)
+  const [selectedClasses, setSelectedClasses] = useState([]);
   const [filterTeacher, setFilterTeacher] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
+
+  const toggleClassFilter = (cls) => {
+    setSelectedClasses((prev) =>
+      prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls],
+    );
+  };
 
   // Modals
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -59,7 +65,8 @@ export default function AdminSchedulesPage() {
   ].sort();
 
   const handleOpenShare = (clsName) => {
-    setShareClass(clsName || selectedClass || allClassesList[0] || "");
+    const firstSelected = selectedClasses[0] || "";
+    setShareClass(clsName || firstSelected || allClassesList[0] || "");
     setShareModalOpen(true);
   };
 
@@ -140,7 +147,9 @@ export default function AdminSchedulesPage() {
     setActiveCell(cell);
     setActiveDay(day);
     setActivePeriod(period);
-    setActiveDefaultClass(classForCell || selectedClass || "");
+    setActiveDefaultClass(
+      classForCell || (selectedClasses.length === 1 ? selectedClasses[0] : "") || "",
+    );
     setEditModalOpen(true);
   };
 
@@ -148,7 +157,9 @@ export default function AdminSchedulesPage() {
     setActiveCell(null);
     setActiveDay(settings?.workDays?.[0] || "الأحد");
     setActivePeriod(1);
-    setActiveDefaultClass(selectedClass || "");
+    setActiveDefaultClass(
+      selectedClasses.length === 1 ? selectedClasses[0] : "",
+    );
     setEditModalOpen(true);
   };
 
@@ -208,9 +219,12 @@ export default function AdminSchedulesPage() {
     }
   };
 
-  const exportFilename = selectedClass
-    ? `الخطة_لفصل_${selectedClass.replace(/\s+/g, "_")}_${currentWeek?.label || ""}`
-    : currentWeek?.label || "الخطة_الأسبوعية";
+  const exportFilename =
+    selectedClasses.length === 1
+      ? `الخطة_لفصل_${selectedClasses[0].replace(/\s+/g, "_")}_${currentWeek?.label || ""}`
+      : selectedClasses.length > 1
+        ? `خطة_فصول_محددة_${currentWeek?.label || ""}`
+        : currentWeek?.label || "الخطة_الأسبوعية";
 
   return (
     <div dir="rtl" className="min-h-screen bg-slate-50/80 p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6">
@@ -229,7 +243,7 @@ export default function AdminSchedulesPage() {
           {/* Share for WhatsApp button */}
           <button
             type="button"
-            onClick={() => handleOpenShare(selectedClass)}
+            onClick={() => handleOpenShare(selectedClasses[0] || "")}
             aria-label="مشاركة الخطة الأسبوعية عبر واتساب"
             className="flex flex-1  items-center justify-center gap-2 bg-linear-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 text-white  sm:text-sm font-extrabold p-2  rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
             title="إنشاء بطاقة مصممة للفصل ومشاركتها عبر واتساب"
@@ -293,26 +307,26 @@ export default function AdminSchedulesPage() {
       {/* Class Selector Tabs Bar */}
       <section className="bg-white rounded-[1.5rem] p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-3 no-print">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+          <div className="flex items-center gap-2 text-xs font-bold text-gray-800 flex-wrap">
             <span className="text-base">🏫</span>
-            <span>اختر الفصل لعرض خطته وتجهيز بطاقة مشاركة مستقلة</span>
+            <span>اختر فصلاً أو أكثر لتصفية الخطة أو تجهيز بطاقة مشاركة</span>
           </div>
           <div className="flex items-center gap-2">
-            {selectedClass && (
+            {selectedClasses.length === 1 && (
               <button
-                onClick={() => handleOpenShare(selectedClass)}
+                onClick={() => handleOpenShare(selectedClasses[0])}
                 className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 px-3 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
               >
                 <span>📲</span>
-                <span>بطاقة مشاركة فصل {selectedClass}</span>
+                <span>بطاقة مشاركة فصل {selectedClasses[0]}</span>
               </button>
             )}
-            {selectedClass && (
+            {selectedClasses.length > 0 && (
               <button
-                onClick={() => setSelectedClass("")}
+                onClick={() => setSelectedClasses([])}
                 className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
               >
-                عرض جميع الفصول ⟲
+                عرض جميع الفصول ({selectedClasses.length}) ⟲
               </button>
             )}
           </div>
@@ -322,9 +336,9 @@ export default function AdminSchedulesPage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
           <button
             type="button"
-            onClick={() => setSelectedClass("")}
+            onClick={() => setSelectedClasses([])}
             className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-              selectedClass === ""
+              selectedClasses.length === 0
                 ? "bg-slate-900 text-white shadow-sm"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
@@ -334,7 +348,7 @@ export default function AdminSchedulesPage() {
           </button>
 
           {allClassesList.map((cls) => {
-            const isSelected = selectedClass === cls;
+            const isSelected = selectedClasses.includes(cls);
             const classSchedulesCount = schedules.filter(
               (s) => s.className === cls,
             ).length;
@@ -343,14 +357,14 @@ export default function AdminSchedulesPage() {
               <button
                 key={cls}
                 type="button"
-                onClick={() => setSelectedClass(cls)}
+                onClick={() => toggleClassFilter(cls)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                   isSelected
                     ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-2 ring-blue-600 ring-offset-1"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
-                <span>🏫</span>
+                <span>{isSelected ? "✓" : "🏫"}</span>
                 <span>فصل {cls}</span>
                 {classSchedulesCount > 0 && (
                   <span
@@ -402,12 +416,12 @@ export default function AdminSchedulesPage() {
             ))}
           </select>
 
-          {(filterTeacher || filterSubject || selectedClass) && (
+          {(filterTeacher || filterSubject || selectedClasses.length > 0) && (
             <button
               onClick={() => {
                 setFilterTeacher("");
                 setFilterSubject("");
-                setSelectedClass("");
+                setSelectedClasses([]);
                 if (currentWeek) fetchSchedules(currentWeek._id, "", "");
               }}
               className="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
@@ -432,8 +446,10 @@ export default function AdminSchedulesPage() {
         <div className="text-xs text-gray-500 font-semibold">
           عدد الحصص المسجلة:{" "}
           <span className="text-blue-600 font-bold">
-            {selectedClass
-              ? schedules.filter((s) => s.className === selectedClass).length
+            {selectedClasses.length > 0
+              ? schedules.filter((s) =>
+                  selectedClasses.includes((s.className || "").trim()),
+                ).length
               : schedules.length}
           </span>
         </div>
@@ -491,8 +507,8 @@ export default function AdminSchedulesPage() {
           schedules={schedules}
           settings={settings}
           subjects={subjects}
-          selectedClass={selectedClass}
-          onSelectClass={(cls) => setSelectedClass(cls)}
+          selectedClass={selectedClasses}
+          onSelectClass={(cls) => toggleClassFilter(cls)}
           onEditCell={handleEditCell}
           onSaveCell={async (formData) => {
             if (!formData.id) return;
@@ -566,7 +582,7 @@ export default function AdminSchedulesPage() {
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
         className={
-          shareClass || selectedClass || allClassesList[0] || "أول أول"
+          shareClass || selectedClasses[0] || allClassesList[0] || "أول أول"
         }
         week={currentWeek}
         schedules={schedules}

@@ -34,8 +34,14 @@ export default function TeacherWeeklyPlanPreviewPage({
   const [isAtRight, setIsAtRight] = useState(true);
   const [isAtLeft, setIsAtLeft] = useState(false);
   const classesScrollRef = useRef(null);
-  // Class Selection Filter
-  const [selectedClass, setSelectedClass] = useState("");
+  // Class Selection Filter (supports selecting multiple classes simultaneously)
+  const [selectedClasses, setSelectedClasses] = useState([]);
+
+  const toggleClassFilter = (cls) => {
+    setSelectedClasses((prev) =>
+      prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls],
+    );
+  };
 
   // Sync state if parent props update
   useEffect(() => {
@@ -219,11 +225,14 @@ export default function TeacherWeeklyPlanPreviewPage({
           weekLabel={`خطة_الأسبوع_${currentWeek?.label || ""}${selectedClass ? `_فصل_${selectedClass}` : ""}`}
         /> */}
       </div>
-      {/* Class Filter Bar with Distinct Colors */}
+      {/* Class Filter Bar with Distinct Colors (Multi-select) */}
       <div className="bg-white sticky  top-10 rounded-3xl p-2 w-full  border border-gray-200 shadow-xs  items-center justify-between gap-3">
-        <div className="text-xs mb-1 font-bold text-gray-700 flex items-center gap-1">
+        <div className="text-xs mb-1 font-bold text-gray-700 flex items-center gap-1.5 flex-wrap">
           <span>🏫</span>
           <p>تصفية حسب الفصل:</p>
+          <span className="text-[10px] font-semibold text-gray-400">
+            (يمكنك اختيار أكثر من فصل)
+          </span>
 
           <div className="flex gap-1 md:hidden">
             {/* السهم اليمين */}
@@ -267,9 +276,9 @@ export default function TeacherWeeklyPlanPreviewPage({
         >
           <button
             type="button"
-            onClick={() => setSelectedClass("")}
+            onClick={() => setSelectedClasses([])}
             className={`px-3.5 py-1.5 text-nowrap rounded-2xl text-xs font-black transition-all cursor-pointer ${
-              selectedClass === ""
+              selectedClasses.length === 0
                 ? "bg-slate-900 text-white shadow-xs"
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
@@ -278,44 +287,45 @@ export default function TeacherWeeklyPlanPreviewPage({
           </button>
 
           {allClassesList.map((cls) => {
-            const isSelected = selectedClass === cls;
+            const isSelected = selectedClasses.includes(cls);
             const style = getClassBadgeStyle(cls);
             return (
               <button
                 key={cls}
                 type="button"
-                onClick={() => setSelectedClass(cls)}
-                className={`px-2 py-1.5 text-nowrap  rounded-2xl text-xs font-black transition-all cursor-pointer border ${
+                onClick={() => toggleClassFilter(cls)}
+                className={`px-2.5 py-1.5 text-nowrap rounded-2xl text-xs font-black transition-all cursor-pointer border inline-flex items-center gap-1 ${
                   isSelected
                     ? `${style.solid} shadow-xs scale-105`
                     : `${style.badge} hover:scale-105`
                 }`}
               >
-                {cls}
+                {isSelected && <span>✓</span>}
+                <span>{cls}</span>
               </button>
             );
           })}
         </div>
 
-        {selectedClass && (
-          <div className="flex items-center gap-2 flex-wrap">
+        {selectedClasses.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap pt-1.5">
             {/* Quick Class Subject Switcher for Multi-subject Teacher */}
-            {teacherSubjectsList.length > 1 && (
+            {teacherSubjectsList.length > 1 && selectedClasses.length === 1 && (
               <div className="flex items-center  gap-1.5 bg-blue-50/80 border border-blue-200 px-2 py-1.5 rounded-2xl text-xs">
                 <span className="font-bold text-blue-900 flex items-center gap-1">
                   <span>📚</span>
-                  <span>مادة فصل {selectedClass}:</span>
+                  <span>مادة فصل {selectedClasses[0]}:</span>
                 </span>
                 <select
                   value={
-                    schedules.find((s) => s.className === selectedClass)
+                    schedules.find((s) => s.className === selectedClasses[0])
                       ?.subject?._id ||
-                    schedules.find((s) => s.className === selectedClass)
+                    schedules.find((s) => s.className === selectedClasses[0])
                       ?.subject ||
                     ""
                   }
                   onChange={(e) =>
-                    handleSetClassSubject(selectedClass, e.target.value)
+                    handleSetClassSubject(selectedClasses[0], e.target.value)
                   }
                   className="px-2.5 py-1 text-xs font-black bg-white border border-blue-300 text-blue-950 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-xs"
                 >
@@ -330,10 +340,10 @@ export default function TeacherWeeklyPlanPreviewPage({
 
             <button
               type="button"
-              onClick={() => setSelectedClass("")}
+              onClick={() => setSelectedClasses([])}
               className="text-xs font-bold text-red-600 hover:text-red-800 transition-colors cursor-pointer"
             >
-              ✕ إلغاء التصفية
+              ✕ إلغاء التصفية ({selectedClasses.length})
             </button>
           </div>
         )}
@@ -349,8 +359,8 @@ export default function TeacherWeeklyPlanPreviewPage({
           schedules={schedules}
           settings={settings}
           subjects={subjects}
-          selectedClass={selectedClass}
-          onSelectClass={(cls) => setSelectedClass(cls)}
+          selectedClass={selectedClasses}
+          onSelectClass={(cls) => toggleClassFilter(cls)}
           onSaveCell={handleSaveInlineCell}
           onBulkSave={handleBulkSaveInline}
           enableInlineEdit={true}

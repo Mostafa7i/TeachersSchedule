@@ -1,6 +1,6 @@
 'use client';
 
-// contexts/AuthContext.js — Global auth state + provider
+// contexts/AuthContext.js — Global auth state + persistent 90-day session provider
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
@@ -8,27 +8,88 @@ import { authService } from '@/services/auth.service';
 
 const AuthContext = createContext(null);
 
+const SESSION_DAYS = 90;
+
+function persistAuthToken(token) {
+  if (!token || typeof window === 'undefined') return;
+  Cookies.set('auth_token', token, {
+    expires: SESSION_DAYS,
+    path: '/',
+    sameSite: 'lax',
+  });
+  localStorage.setItem('auth_token', token);
+}
+
+function clearAuthToken() {
+  if (typeof window === 'undefined') return;
+  Cookies.remove('auth_token', { path: '/' });
+  Cookies.remove('token', { path: '/' });
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('token');
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Load current user on mount
+  // Load current user on mount; only clear tokens on explicit 401/403
   const loadUser = useCallback(async () => {
     try {
-      const res = await authService.getMe();
+      const hasToken =
+        typeof window !== 'undefined' &&
+        Boolean(
+          Cookies.get('auth_token') ||
+            Cookies.get('token') ||
+            localStorage.getItem('auth_token') ||
+            localStorage.getItem('token')
+        );
+
+      if (!hasToken) {
+        setUser(null);
+        return;
+      }
+
+      let res;
+      try {
+        res = await authService.getMe();
+      } catch (firstErr) {
+        const firstStatus = firstErr?.response?.status;
+        // Retry once on transient network/timeout/cold-start errors (never on 401/403)
+        if (!firstStatus || firstStatus >= 500) {
+          await new Promise((r) => setTimeout(r, 1200));
+          res = await authService.getMe();
+        } else {
+          throw firstErr;
+        }
+      }
       setUser(res.data);
-    } catch {
+
+      // Silently save sliding refreshed token if backend issued a renewal
+      if (res.meta?.refreshedToken) {
+        persistAuthToken(res.meta.refreshedToken);
+      }
+    } catch (err) {
+      const status = err?.response?.status;
       setUser(null);
-      Cookies.remove('auth_token');
-      if (typeof window !== 'undefined') localStorage.removeItem('auth_token');
+      if (status === 401 || status === 403) {
+        clearAuthToken();
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadUser();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        loadUser();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadUser]);
 
   const login = useCallback(async (email, password) => {
@@ -36,11 +97,7 @@ export function AuthProvider({ children }) {
     const loggedUser = res.data?.user || res.data;
     const token = res.data?.token;
 
-    if (token) {
-      Cookies.set('auth_token', token, { expires: 7 });
-      if (typeof window !== 'undefined') localStorage.setItem('auth_token', token);
-    }
-
+    if (token) persistAuthToken(token);
     setUser(loggedUser);
     return loggedUser;
   }, []);
@@ -50,11 +107,7 @@ export function AuthProvider({ children }) {
     const loggedUser = res.data?.user || res.data;
     const token = res.data?.token;
 
-    if (token) {
-      Cookies.set('auth_token', token, { expires: 7 });
-      if (typeof window !== 'undefined') localStorage.setItem('auth_token', token);
-    }
-
+    if (token) persistAuthToken(token);
     setUser(loggedUser);
     return loggedUser;
   }, []);
@@ -75,10 +128,14 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      await authService.logout();
+      await Promise.race([
+        authService.logout(),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch {
+      // Proceed with local logout even if network call fails
     } finally {
-      Cookies.remove('auth_token');
-      if (typeof window !== 'undefined') localStorage.removeItem('auth_token');
+      clearAuthToken();
       setUser(null);
       router.push('/login');
     }
@@ -88,7 +145,6 @@ export function AuthProvider({ children }) {
   const hasPermission = useCallback((permissionName) => {
     if (!user) return false;
     const rolePermissions = user.role?.permissions || [];
-    // Super admin or system role has all permissions
     if (user.role?.isSystem) return true;
     return rolePermissions.some((p) => p.name === permissionName);
   }, [user]);

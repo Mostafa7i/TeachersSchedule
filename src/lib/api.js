@@ -7,6 +7,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true, // Send HttpOnly cookies
+  timeout: 25000, // Prevent infinite loading hangs on stalled connections
   headers: {
     'Content-Type': 'application/json',
   },
@@ -30,24 +31,37 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — handle 401 gracefully without redirect loops
+// Response interceptor — handle timeouts & 401 gracefully without redirect loops
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+      error.userMessage =
+        'استغرق الاتصال بالخادم وقتاً طويلاً، يرجى المحاولة مرة أخرى.';
+    } else if (!error.response) {
+      error.userMessage =
+        'تعذر الاتصال بالخادم، تأكد من اتصالك بالإنترنت وحاول مجدداً.';
+    }
+
     if (error.response?.status === 401) {
       const url = error.config?.url || '';
-      const isAuthEndpoint = url.includes('/auth/me') || url.includes('/auth/login');
-      const isLoginPage = typeof window !== 'undefined' && window.location.pathname.startsWith('/login');
+      const isAuthEndpoint =
+        url.includes('/auth/me') ||
+        url.includes('/auth/login') ||
+        url.includes('/auth/google');
+      const isLoginPage =
+        typeof window !== 'undefined' &&
+        window.location.pathname.startsWith('/login');
 
-      // Clear tokens
+      // Clear invalid/expired tokens only on explicit 401
       if (typeof window !== 'undefined') {
-        Cookies.remove('auth_token');
-        Cookies.remove('token');
+        Cookies.remove('auth_token', { path: '/' });
+        Cookies.remove('token', { path: '/' });
         localStorage.removeItem('auth_token');
         localStorage.removeItem('token');
       }
 
-      // Only redirect if NOT already on login page and NOT an auth check
+      // Only redirect if NOT already on login page and NOT an auth check/login request
       if (typeof window !== 'undefined' && !isLoginPage && !isAuthEndpoint) {
         window.location.href = '/login';
       }

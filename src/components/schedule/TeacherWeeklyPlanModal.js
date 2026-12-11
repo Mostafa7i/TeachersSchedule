@@ -21,7 +21,13 @@ export default function TeacherWeeklyPlanModal({
   const [selectedWeekId, setSelectedWeekId] = useState(initialWeekId || "");
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [selectedClass, setSelectedClass] = useState("");
+  const [selectedClasses, setSelectedClasses] = useState([]);
+
+  const toggleClassFilter = (cls) => {
+    setSelectedClasses((prev) =>
+      prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls],
+    );
+  };
 
   // Edit cell modal state (Admin can edit any cell directly from here)
   const [editCellModalOpen, setEditCellModalOpen] = useState(false);
@@ -81,7 +87,9 @@ export default function TeacherWeeklyPlanModal({
     setActiveCell(cell);
     setActiveDay(day);
     setActivePeriod(period);
-    setActiveDefaultClass(classForCell || selectedClass || "");
+    setActiveDefaultClass(
+      classForCell || (selectedClasses.length === 1 ? selectedClasses[0] : "") || "",
+    );
     setEditCellModalOpen(true);
   };
 
@@ -235,7 +243,7 @@ export default function TeacherWeeklyPlanModal({
           </div>
         </div>
 
-        {/* Class Filter Bar */}
+        {/* Class Filter Bar (Multi-select) */}
         {teacherClasses.length > 0 && (
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -244,9 +252,9 @@ export default function TeacherWeeklyPlanModal({
               </span>
               <button
                 type="button"
-                onClick={() => setSelectedClass("")}
+                onClick={() => setSelectedClasses([])}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  selectedClass === ""
+                  selectedClasses.length === 0
                     ? "bg-slate-900 text-white"
                     : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
                 }`}
@@ -254,29 +262,33 @@ export default function TeacherWeeklyPlanModal({
                 الكل ({teacherClasses.length})
               </button>
 
-              {teacherClasses.map((cls) => (
-                <button
-                  key={cls}
-                  type="button"
-                  onClick={() => setSelectedClass(cls)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    selectedClass === cls
-                      ? "bg-blue-600 text-white"
-                      : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
-                  }`}
-                >
-                  فصل {cls}
-                </button>
-              ))}
+              {teacherClasses.map((cls) => {
+                const isSelected = selectedClasses.includes(cls);
+                return (
+                  <button
+                    key={cls}
+                    type="button"
+                    onClick={() => toggleClassFilter(cls)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                      isSelected
+                        ? "bg-blue-600 text-white"
+                        : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
+                    }`}
+                  >
+                    {isSelected && <span>✓</span>}
+                    <span>فصل {cls}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {selectedClass && (
+            {selectedClasses.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedClass("")}
+                onClick={() => setSelectedClasses([])}
                 className="text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer"
               >
-                ✕ إلغاء التصفية
+                ✕ إلغاء التصفية ({selectedClasses.length})
               </button>
             )}
           </div>
@@ -297,8 +309,8 @@ export default function TeacherWeeklyPlanModal({
               schedules={schedules}
               settings={settings}
               subjects={subjects}
-              selectedClass={selectedClass}
-              onSelectClass={(cls) => setSelectedClass(cls)}
+              selectedClass={selectedClasses}
+              onSelectClass={(cls) => toggleClassFilter(cls)}
               onEditCell={handleEditCell}
               onSaveCell={async (formData) => {
                 if (!formData.id) return;

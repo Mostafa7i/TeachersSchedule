@@ -420,9 +420,9 @@ export default function AdminDashboardPage() {
     normalizedCompletionSummary.incompleteTeachers ?? 0;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
+    <div className="p-2  space-y-6 max-w-[1600px] mx-auto">
       {/* 1. Executive Hero Command Banner */}
-      <header className="relative rounded-3xl bg-gradient-to-bl from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-8 shadow-xl overflow-hidden border border-slate-800/80">
+      <header className="relative rounded-3xl bg-linear-to-bl from-slate-900 via-blue-950 to-indigo-950 text-white p-4  shadow-xl overflow-hidden border border-slate-800/80">
         {/* Decorative subtle glow */}
         <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 right-12 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
@@ -457,7 +457,7 @@ export default function AdminDashboardPage() {
                 </div>
               )}
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight">
                   {getGreeting()}، {user?.name || "مدير النظام"}
                 </h1>
                 <p className="text-blue-200/90 text-xs sm:text-sm mt-1 leading-relaxed">
@@ -490,7 +490,7 @@ export default function AdminDashboardPage() {
             {/* Week Selector Box */}
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2">
               <Calendar className="w-4 h-4 text-blue-200 mr-1.5 shrink-0" />
-              <div className="min-w-[180px]">
+              <div className="min-w-45">
                 <select
                   aria-label="اختيار الأسبوع الدراسي"
                   value={selectedWeekId}

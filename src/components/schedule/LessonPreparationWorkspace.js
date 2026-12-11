@@ -21,10 +21,16 @@ export default function LessonPreparationWorkspace({
   const { user, isAdmin } = useAuth();
   const toast = useToast();
 
-  const [selectedClass, setSelectedClass] = useState("");
+  const [selectedClasses, setSelectedClasses] = useState([]);
   const [selectedDay, setSelectedDay] = useState("");
   const [viewMode, setViewMode] = useState("cards"); // 'cards' | 'table'
   const [searchTerm, setSearchTerm] = useState("");
+
+  const toggleClassFilter = (cls) => {
+    setSelectedClasses((prev) =>
+      prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls],
+    );
+  };
 
   // Local state for inline editable cell values: { [scheduleId]: { lessonTitle, warmUp, vocabulary, teachingAids, objectives, homework, activities, notes } }
   const [localEdits, setLocalEdits] = useState({});
@@ -109,10 +115,13 @@ export default function LessonPreparationWorkspace({
     return Object.values(classMap);
   }, [schedules]);
 
-  // Filter schedules based on Class, Day, and Search Term
+  // Filter schedules based on Classes, Day, and Search Term
   const filteredSchedules = useMemo(() => {
     return schedules.filter((s) => {
-      if (selectedClass && (s.className || "").trim() !== selectedClass.trim()) {
+      if (
+        selectedClasses.length > 0 &&
+        !selectedClasses.includes((s.className || "").trim())
+      ) {
         return false;
       }
       if (selectedDay && s.day !== selectedDay) {
@@ -128,7 +137,7 @@ export default function LessonPreparationWorkspace({
       }
       return true;
     });
-  }, [schedules, selectedClass, selectedDay, searchTerm]);
+  }, [schedules, selectedClasses, selectedDay, searchTerm]);
 
   // Overall statistics
   const stats = useMemo(() => {
@@ -586,20 +595,23 @@ export default function LessonPreparationWorkspace({
 
       {/* 2) Filters & View Controls */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4 no-print">
-        {/* Class Filter Pills */}
+        {/* Class Filter Pills (Multi-select) */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <span>🏫</span>
               <span>تصفية حسب الفصل الدراسي:</span>
+              <span className="text-[10px] font-semibold text-slate-400">
+                (يمكنك اختيار أكثر من فصل)
+              </span>
             </span>
-            {selectedClass && (
+            {selectedClasses.length > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedClass("")}
+                onClick={() => setSelectedClasses([])}
                 className="text-xs text-blue-600 hover:text-blue-800 font-bold cursor-pointer"
               >
-                إلغاء التصفية (عرض جميع الفصول)
+                إلغاء التصفية ({selectedClasses.length})
               </button>
             )}
           </div>
@@ -607,9 +619,9 @@ export default function LessonPreparationWorkspace({
           <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full no-scrollbar">
             <button
               type="button"
-              onClick={() => setSelectedClass("")}
+              onClick={() => setSelectedClasses([])}
               className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex-shrink-0 ${
-                !selectedClass
+                selectedClasses.length === 0
                   ? "bg-slate-900 text-white shadow-xs"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
@@ -618,20 +630,21 @@ export default function LessonPreparationWorkspace({
             </button>
 
             {classesSummary.map((cls) => {
-              const isSelected = selectedClass === cls.name;
+              const isSelected = selectedClasses.includes(cls.name);
               const style = getClassBadgeStyle(cls.name);
 
               return (
                 <button
                   key={cls.name}
                   type="button"
-                  onClick={() => setSelectedClass(cls.name)}
+                  onClick={() => toggleClassFilter(cls.name)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 flex-shrink-0 border ${
                     isSelected
                       ? `${style.solid} shadow-sm scale-105`
                       : `${style.bg} ${style.text} ${style.border} hover:shadow-xs`
                   }`}
                 >
+                  {isSelected && <span>✓</span>}
                   <span>فصل: {cls.name}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
@@ -745,14 +758,18 @@ export default function LessonPreparationWorkspace({
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                 سجل ودفتر تحضير الدروس الأسبوعي
               </h2>
-              <div className="inline-flex items-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full shadow-xs">
+              <div className="inline-flex items-center gap-2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full shadow-xs flex-wrap justify-center">
                 <span>المعلم: {user?.name || "معلم المادة"}</span>
                 <span>•</span>
                 <span>{week?.label || "الأسبوع الدراسي"}</span>
-                {selectedClass && (
+                {selectedClasses.length > 0 && (
                   <>
                     <span>•</span>
-                    <span className="text-amber-300">فصل: {selectedClass}</span>
+                    <span className="text-amber-300">
+                      {selectedClasses.length === 1
+                        ? `فصل: ${selectedClasses[0]}`
+                        : `فصول: ${selectedClasses.join("، ")}`}
+                    </span>
                   </>
                 )}
               </div>
@@ -786,11 +803,11 @@ export default function LessonPreparationWorkspace({
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               تأكد من اختيار الأسبوع الصحيح، أو قم بإلغاء التصفية لعرض جميع حصص الأسبوع المسندة لك في الجدول.
             </p>
-            {(selectedClass || selectedDay || searchTerm) && (
+            {(selectedClasses.length > 0 || selectedDay || searchTerm) && (
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedClass("");
+                  setSelectedClasses([]);
                   setSelectedDay("");
                   setSearchTerm("");
                 }}
