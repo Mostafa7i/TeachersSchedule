@@ -1,15 +1,47 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { usersService } from "@/services/users.service";
 import { rolesService } from "@/services/roles.service";
 import { subjectsService } from "@/services/subjects.service";
+import { timetableTemplatesService } from "@/services/timetableTemplates.service";
+import { weeksService } from "@/services/schedules.service";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Badge from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui";
+
+function generateReadablePassword() {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+function generateUsernameFromText(name) {
+  const map = {
+    أ: "a", إ: "a", آ: "a", ا: "a", ب: "b", ت: "t", ث: "th", ج: "g",
+    ح: "h", خ: "kh", د: "d", ذ: "z", ر: "r", ز: "z", س: "s", ش: "sh",
+    ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q",
+    ك: "k", ل: "l", م: "m", ن: "n", ه: "h", ة: "a", و: "w", ي: "y", ى: "a",
+  };
+  const base = String(name || "")
+    .trim()
+    .toLowerCase()
+    .split("")
+    .map((ch) => map[ch] || (/[a-z0-9]/.test(ch) ? ch : ch === " " ? "." : ""))
+    .join("")
+    .replace(/\.+/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 14);
+  const suffix = Math.floor(10 + Math.random() * 89);
+  return base && base.length >= 2 ? `${base}${suffix}` : `teacher${Math.floor(100 + Math.random() * 899)}`;
+}
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
@@ -18,6 +50,8 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [vacantTemplates, setVacantTemplates] = useState([]);
+  const [weeks, setWeeks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Pagination
@@ -34,6 +68,8 @@ export default function AdminUsersPage() {
   // Modals
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
   const [resetPwdModalOpen, setResetPwdModalOpen] = useState(false);
   const [targetResetUser, setTargetResetUser] = useState(null);
   const [newPassword, setNewPassword] = useState("");
@@ -45,10 +81,13 @@ export default function AdminUsersPage() {
   // Form State
   const [formData, setFormData] = useState({
     name: "",
+    username: "",
     email: "",
     password: "",
     role: "",
     subjects: [],
+    templateId: "",
+    weekId: "",
     isActive: true,
   });
   const [saving, setSaving] = useState(false);
@@ -116,6 +155,33 @@ export default function AdminUsersPage() {
     }
   };
 
+  const fetchTemplatesAndWeeks = async () => {
+    try {
+      const [templatesRes, weeksRes, currWeekRes] = await Promise.allSettled([
+        timetableTemplatesService.getAll(),
+        weeksService.getAll(),
+        weeksService.getCurrent(),
+      ]);
+      if (templatesRes.status === "fulfilled") {
+        setVacantTemplates(templatesRes.value?.data || []);
+      }
+      if (weeksRes.status === "fulfilled") {
+        const wks = weeksRes.value?.data || [];
+        setWeeks(wks);
+        const curr =
+          currWeekRes.status === "fulfilled" ? currWeekRes.value?.data : null;
+        if (curr?._id || wks[0]?._id) {
+          setFormData((prev) => ({
+            ...prev,
+            weekId: prev.weekId || curr?._id || wks[0]?._id || "",
+          }));
+        }
+      }
+    } catch {
+      // ignore optional metadata failure
+    }
+  };
+
   useEffect(() => {
     const init = async () => {
       try {
@@ -125,6 +191,7 @@ export default function AdminUsersPage() {
         ]);
         setRoles(rolesRes.data || []);
         setSubjects(subjectsRes.data || []);
+        await fetchTemplatesAndWeeks();
       } catch (err) {
         console.error("Error fetching roles/subjects:", err);
       }
@@ -134,21 +201,33 @@ export default function AdminUsersPage() {
 
   // لا نعيد تحميل الأدوار والمواد مع كل حرف في البحث، ونؤخر البحث قليلًا.
   useEffect(() => {
-    setPage(1);
-    const timer = window.setTimeout(() => fetchUsers(1), search ? 350 : 0);
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      fetchUsers(1);
+    }, search ? 350 : 0);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, roleFilter, statusFilter, limit]);
 
   const handleOpenAdd = () => {
     setEditingUser(null);
+    const defaultTeacherRole =
+      roles.find((r) => /معلم|teacher/i.test(r.name) && !r.isSystem) ||
+      roles.find((r) => !r.isSystem) ||
+      roles[0];
     setFormData({
       name: "",
+      username: "",
       email: "",
-      password: "",
-      role: roles[0]?._id || "",
+      password: generateReadablePassword(),
+      role: defaultTeacherRole?._id || "",
       subjects: [],
+      templateId: "",
+      weekId: weeks[0]?._id || "",
       isActive: true,
     });
+    setShowUserPassword(true);
+    fetchTemplatesAndWeeks();
     setUserModalOpen(true);
   };
 
@@ -156,19 +235,45 @@ export default function AdminUsersPage() {
     setEditingUser(user);
     setFormData({
       name: user.name,
-      email: user.email,
+      username: user.username || "",
+      email: user.email?.endsWith("@teacher.local") ? "" : user.email || "",
       password: "",
       role: user.role?._id || user.role || "",
       subjects: (user.subjects || []).map((s) => s._id || s),
+      templateId: "",
+      weekId: weeks[0]?._id || "",
       isActive: user.isActive,
     });
     setUserModalOpen(true);
+  };
+
+  const handleTemplateSelect = (tplId) => {
+    const tpl = vacantTemplates.find((t) => t._id === tplId);
+    setFormData((prev) => {
+      if (!tpl) return { ...prev, templateId: "" };
+      const tplSubIds = (tpl.subjects || []).map((s) => s._id || s);
+      const nextName = prev.name.trim() ? prev.name : tpl.name;
+      const nextUsername = prev.username.trim()
+        ? prev.username
+        : generateUsernameFromText(nextName);
+      return {
+        ...prev,
+        templateId: tplId,
+        name: nextName,
+        username: nextUsername,
+        subjects: [...new Set([...prev.subjects, ...tplSubIds])],
+      };
+    });
   };
 
   const handleSaveUser = async (e) => {
     e.preventDefault();
     if (!editingUser && formData.password.length < 6) {
       toast.error("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
+      return;
+    }
+    if (!formData.username.trim() && !formData.email.trim()) {
+      toast.error("يرجى إدخال اسم المستخدم أو البريد الإلكتروني");
       return;
     }
     if (!formData.role) {
@@ -178,17 +283,54 @@ export default function AdminUsersPage() {
     setSaving(true);
     try {
       if (editingUser) {
-        const res = await usersService.update(editingUser._id, formData);
+        const res = await usersService.update(editingUser._id, {
+          name: formData.name,
+          username: formData.username.trim(),
+          ...(formData.email.trim() ? { email: formData.email.trim() } : {}),
+          role: formData.role,
+          subjects: formData.subjects,
+          isActive: formData.isActive,
+        });
         setUsers((prev) =>
           prev.map((u) => (u._id === editingUser._id ? res.data : u)),
         );
         toast.success("تم تحديث بيانات المستخدم بنجاح ✅");
+        setUserModalOpen(false);
       } else {
-        await usersService.create(formData);
-        toast.success("تمت إضافة المستخدم بنجاح ✅");
+        const payload = {
+          name: formData.name.trim(),
+          username: formData.username.trim() || undefined,
+          email: formData.email.trim() || undefined,
+          password: formData.password,
+          role: formData.role,
+          subjects: formData.subjects,
+          isActive: formData.isActive,
+          ...(formData.templateId
+            ? {
+                templateId: formData.templateId,
+                weekId: formData.weekId || undefined,
+              }
+            : {}),
+        };
+        const res = await usersService.create(payload);
+        const created = res.data;
+        toast.success(res.message || "تمت إضافة المستخدم بنجاح ✅");
+        setUserModalOpen(false);
+        setCopiedCreds(false);
+        setCreatedCredentials({
+          userId: created?._id,
+          name: created?.name || formData.name.trim(),
+          loginId:
+            created?.username ||
+            formData.username.trim() ||
+            created?.email ||
+            formData.email.trim(),
+          password: formData.password,
+          assignedTemplateInfo: created?.assignedTemplateInfo || null,
+        });
         fetchUsers(1);
+        fetchTemplatesAndWeeks();
       }
-      setUserModalOpen(false);
     } catch (err) {
       const msg = err.response?.data?.message || "فشل حفظ بيانات المستخدم";
       toast.error(msg);
@@ -424,12 +566,24 @@ export default function AdminUsersPage() {
                         </div>
                         <div>
                           <p className="font-bold text-gray-900">{u.name}</p>
-                          <p
-                            className="text-xs text-gray-400 font-mono"
-                            dir="ltr"
-                          >
-                            {u.email}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            {u.username && (
+                              <span
+                                className="text-[11px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded"
+                                dir="ltr"
+                              >
+                                @{u.username}
+                              </span>
+                            )}
+                            {u.email && !u.email.endsWith("@teacher.local") && (
+                              <span
+                                className="text-xs text-gray-400 font-mono"
+                                dir="ltr"
+                              >
+                                {u.email}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -492,6 +646,15 @@ export default function AdminUsersPage() {
 
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
+                        {!u.role?.isSystem && (
+                          <Link
+                            href={`/dashboard/admin/teacher-timetables?teacherId=${u._id}`}
+                            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                            title="تعيين أو تعديل جدول المعلم"
+                          >
+                            🗓️
+                          </Link>
+                        )}
                         <button
                           onClick={() => handleOpenEdit(u)}
                           className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
@@ -596,7 +759,11 @@ export default function AdminUsersPage() {
       <Modal
         isOpen={userModalOpen}
         onClose={() => setUserModalOpen(false)}
-        title={editingUser ? "تعديل بيانات المستخدم" : "إضافة مستخدم جديد"}
+        title={
+          editingUser
+            ? "تعديل بيانات المستخدم"
+            : "إضافة حساب معلم / مستخدم وتعيين جدوله"
+        }
         size="md"
         footer={
           <>
@@ -604,7 +771,7 @@ export default function AdminUsersPage() {
               type="button"
               onClick={() => setUserModalOpen(false)}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50"
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 cursor-pointer"
             >
               إلغاء
             </button>
@@ -612,14 +779,61 @@ export default function AdminUsersPage() {
               type="button"
               onClick={handleSaveUser}
               disabled={saving}
-              className="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm"
+              className="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm cursor-pointer disabled:opacity-60"
             >
-              {saving ? "جاري الحفظ..." : "حفظ"}
+              {saving ? "جاري الحفظ..." : editingUser ? "حفظ التعديلات" : "إنشاء الحساب"}
             </button>
           </>
         }
       >
         <form onSubmit={handleSaveUser} className="space-y-4">
+          {/* Quick Vacant Template Assignment when creating */}
+          {!editingUser && vacantTemplates.length > 0 && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-black text-emerald-950">
+                  📋 تعيين جدول أسبوعي جاهز (من الشواغر - اختياري):
+                </label>
+                <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                  {vacantTemplates.length} متاح
+                </span>
+              </div>
+              <select
+                value={formData.templateId}
+                onChange={(e) => handleTemplateSelect(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-bold bg-white border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              >
+                <option value="">-- بدون ربط بجدول شاغر الآن --</option>
+                {vacantTemplates.map((tpl) => (
+                  <option key={tpl._id} value={tpl._id}>
+                    {tpl.name} ({tpl.entries?.length || 0} حصة)
+                  </option>
+                ))}
+              </select>
+
+              {formData.templateId && weeks.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-emerald-900 shrink-0">
+                    تطبيق على أسبوع:
+                  </span>
+                  <select
+                    value={formData.weekId}
+                    onChange={(e) =>
+                      setFormData({ ...formData, weekId: e.target.value })
+                    }
+                    className="flex-1 px-2.5 py-1.5 text-xs font-bold bg-white border border-emerald-300 rounded-xl focus:outline-none"
+                  >
+                    {weeks.map((w) => (
+                      <option key={w._id} value={w._id}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">
               الاسم الكامل <span className="text-red-500">*</span>
@@ -637,8 +851,45 @@ export default function AdminUsersPage() {
           </div>
 
           <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-gray-700">
+                اسم المستخدم للدخول (Username)
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    username: generateUsernameFromText(prev.name),
+                  }))
+                }
+                className="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+              >
+                🎲 توليد تلقائي
+              </button>
+            </div>
+            <input
+              type="text"
+              value={formData.username}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  username: e.target.value.replace(/\s+/g, ""),
+                })
+              }
+              placeholder="مثال: ahmed.ali (إنجليزي وأرقام بدون مسافات)"
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"
+              dir="ltr"
+              autoComplete="username"
+            />
+          </div>
+
+          <div>
             <label className="block text-xs font-bold text-gray-700 mb-1">
-              البريد الإلكتروني <span className="text-red-500">*</span>
+              البريد الإلكتروني{" "}
+              <span className="text-[11px] font-normal text-gray-400">
+                (اختياري إذا أدخلت اسم المستخدم)
+              </span>
             </label>
             <input
               type="email"
@@ -646,8 +897,7 @@ export default function AdminUsersPage() {
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
               }
-              required
-              placeholder="teacher@school.com"
+              placeholder="teacher@school.com (اختياري)"
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
               dir="ltr"
               autoComplete={editingUser ? "username" : "email"}
@@ -658,15 +908,29 @@ export default function AdminUsersPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-xs font-bold text-gray-700">
-                  كلمة المرور الأولية <span className="text-red-500">*</span>
+                  كلمة المرور <span className="text-red-500">*</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowUserPassword(!showUserPassword)}
-                  className="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors"
-                >
-                  {showUserPassword ? "إخفاء" : "إظهار"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        password: generateReadablePassword(),
+                      }))
+                    }
+                    className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                  >
+                    🎲 توليد كلمة مرور
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowUserPassword(!showUserPassword)}
+                    className="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors cursor-pointer"
+                  >
+                    {showUserPassword ? "إخفاء" : "إظهار"}
+                  </button>
+                </div>
               </div>
               <div className="relative">
                 <input
@@ -677,14 +941,14 @@ export default function AdminUsersPage() {
                   }
                   required
                   placeholder="6 أحرف على الأقل"
-                  className="w-full px-3.5 py-2.5 pr-10 text-sm bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 pr-10 text-sm bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono"
                   dir="ltr"
                   autoComplete="new-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowUserPassword(!showUserPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors p-1 cursor-pointer"
                   title={showUserPassword ? "إخفاء" : "إظهار"}
                 >
                   {showUserPassword ? "👁️‍🗨️" : "👁️"}
@@ -810,6 +1074,97 @@ export default function AdminUsersPage() {
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* Created User Credentials Share Modal */}
+      <Modal
+        isOpen={Boolean(createdCredentials)}
+        onClose={() => setCreatedCredentials(null)}
+        title="🎉 تم إنشاء الحساب بنجاح — بيانات الدخول"
+        size="sm"
+        footer={
+          <div className="flex items-center justify-between w-full gap-2">
+            {createdCredentials?.userId && (
+              <Link
+                href={`/dashboard/admin/teacher-timetables?teacherId=${createdCredentials.userId}`}
+                className="px-3.5 py-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl"
+              >
+                🗓️ تعديل جدول المعلم
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setCreatedCredentials(null)}
+              className="px-5 py-2 text-xs font-black text-white bg-slate-900 hover:bg-slate-800 rounded-xl cursor-pointer mr-auto"
+            >
+              إغلاق
+            </button>
+          </div>
+        }
+      >
+        {createdCredentials && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-600 font-medium leading-relaxed">
+              انسخ بيانات الدخول التالية وأرسلها للمعلم{" "}
+              <strong className="text-slate-900">
+                {createdCredentials.name}
+              </strong>{" "}
+              ليتمكن من الدخول مباشرة بدون حساب Google:
+            </p>
+
+            {createdCredentials.assignedTemplateInfo && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-bold">
+                ✅ تم ربط جدول: {createdCredentials.assignedTemplateInfo.templateName} (
+                {createdCredentials.assignedTemplateInfo.schedulesCreated} حصة في{" "}
+                {createdCredentials.assignedTemplateInfo.weekLabel})
+              </div>
+            )}
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 font-bold">اسم المستخدم:</span>
+                <span
+                  className="font-mono font-black text-sm text-blue-800 bg-white px-2.5 py-1 rounded-lg border border-slate-200"
+                  dir="ltr"
+                >
+                  {createdCredentials.loginId}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 font-bold">كلمة المرور:</span>
+                <span
+                  className="font-mono font-black text-sm text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-slate-200"
+                  dir="ltr"
+                >
+                  {createdCredentials.password}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const loginUrl =
+                  typeof window !== "undefined"
+                    ? `${window.location.origin}/login`
+                    : "/login";
+                const msg = `مرحباً أ. ${createdCredentials.name}\nتم إنشاء حسابك في منصة الجداول المدرسية:\n🔗 رابط الدخول: ${loginUrl}\n👤 اسم المستخدم: ${createdCredentials.loginId}\n🔑 كلمة المرور: ${createdCredentials.password}`;
+                try {
+                  await navigator.clipboard.writeText(msg);
+                  setCopiedCreds(true);
+                  toast.success("تم نسخ بيانات الدخول جاهزة للإرسال 📋");
+                } catch {
+                  toast.error("تعذر النسخ التلقائي");
+                }
+              }}
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition-colors cursor-pointer"
+            >
+              {copiedCreds
+                ? "✓ تم نسخ الرسالة (جاهزة للصق في واتساب)"
+                : "📋 نسخ بيانات الدخول جاهزة للواتساب"}
+            </button>
+          </div>
+        )}
       </Modal>
 
       {/* Delete User Confirm Dialog */}

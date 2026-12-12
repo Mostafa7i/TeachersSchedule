@@ -4,20 +4,19 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
-  ShieldCheck,
   Eye,
   EyeOff,
   Lock,
-  Mail,
+  User,
   AlertCircle,
   Clock,
   RefreshCw,
   Copy,
   Check,
+  KeyRound,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import Modal from "@/components/ui/Modal";
 import TeacherOnboardingModal from "@/components/auth/TeacherOnboardingModal";
 
 function detectInAppBrowser() {
@@ -36,11 +35,11 @@ export default function LoginPage() {
   const [inAppBrowser] = useState(() => detectInAppBrowser());
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [adminEmail, setAdminEmail] = useState("admin@school.com");
-  const [adminPassword, setAdminPassword] = useState("");
-  const [showAdminPassword, setShowAdminPassword] = useState(false);
-  const [adminLoading, setAdminLoading] = useState(false);
+  const [loginTab, setLoginTab] = useState("google"); // "google" | "credentials"
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [credentialsLoading, setCredentialsLoading] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   const tokenClientRef = useRef(null);
@@ -267,21 +266,21 @@ export default function LoginPage() {
     }
   };
 
-  // Admin password login (modal)
-  const handleAdminSubmit = async (e) => {
+  // Username / Email + Password login (works for both Teachers and Admins)
+  const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
-    if (!adminEmail || !adminPassword) {
-      toast.error("يرجى إدخال البريد وكلمة المرور");
+    setInlineError("");
+    if (!identifier.trim() || !password) {
+      toast.error("يرجى إدخال اسم المستخدم أو البريد وكلمة المرور");
       return;
     }
-    setAdminLoading(true);
+    setCredentialsLoading(true);
     try {
       const loggedUser = await login(
-        adminEmail.trim().toLowerCase(),
-        adminPassword.trim(),
+        identifier.trim().toLowerCase(),
+        password.trim(),
       );
       toast.success(`مرحباً ${loggedUser.name} 👋`);
-      setAdminModalOpen(false);
       router.replace(
         loggedUser.role?.isSystem ? "/dashboard/admin" : "/dashboard/teacher",
       );
@@ -289,10 +288,11 @@ export default function LoginPage() {
       const msg =
         err.response?.data?.message ||
         err.userMessage ||
-        "البيانات غير صحيحة، يرجى التحقق والمحاولة مجدداً";
+        "اسم المستخدم أو كلمة المرور غير صحيحة";
+      setInlineError(msg);
       toast.error(msg);
     } finally {
-      setAdminLoading(false);
+      setCredentialsLoading(false);
     }
   };
 
@@ -324,43 +324,52 @@ export default function LoginPage() {
         </div>
 
         {/* Main Login Card */}
-        <div className="text-white rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-8 space-y-5">
+        <div className="bg-white text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-8 space-y-5">
           <div className="text-center space-y-1.5">
-            <h2 className="text-xl font-black text-white">تسجيل الدخول</h2>
+            <h2 className="text-xl font-black text-slate-900">تسجيل الدخول</h2>
             <p className="text-xs text-slate-500 font-medium leading-relaxed">
-              سجّل دخولك مرة واحدة بحساب Google للوصول السريع لجدولك وخططك
+              اختر طريقة الدخول المناسبة بحساب Google أو باسم المستخدم وكلمة المرور
             </p>
           </div>
 
-          {/* In-app browser warning (WhatsApp / Facebook / Telegram) */}
-          {inAppBrowser && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-right space-y-2">
-              <div className="flex items-start gap-2 text-amber-900 text-xs">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <p className="font-bold leading-relaxed">
-                  أنت تفتح المنصة من متصفح داخلي (مثل واتساب). لتجنب تعلّق نافذة
-                  Google، افتح الرابط في متصفح Chrome أو Safari.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyCurrentUrl}
-                className="w-full py-1.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-black inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>تم نسخ الرابط</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>نسخ رابط المنصة لفتحه في Chrome</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
+          {/* 90-day session pill */}
+          <div className="flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 rounded-2xl text-[11px] font-bold">
+            <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>جلسة ممتدة تلقائياً (90 يوماً) — دخول لمرة واحدة</span>
+          </div>
+
+          {/* Login Method Tabs */}
+          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab("google");
+                setInlineError("");
+              }}
+              className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                loginTab === "google"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              حساب Google
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginTab("credentials");
+                setInlineError("");
+              }}
+              className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                loginTab === "credentials"
+                  ? "bg-white text-blue-800 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>اسم المستخدم وكلمة المرور</span>
+            </button>
+          </div>
 
           {/* Inline actionable error box */}
           {inlineError && (
@@ -378,8 +387,37 @@ export default function LoginPage() {
                 جاري التحقق من الجلسة المحفوظة...
               </span>
             </div>
-          ) : (
+          ) : loginTab === "google" ? (
             <div className="space-y-3">
+              {/* In-app browser warning (WhatsApp / Facebook / Telegram) */}
+              {inAppBrowser && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-right space-y-2">
+                  <div className="flex items-start gap-2 text-amber-900 text-xs">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="font-bold leading-relaxed">
+                      أنت تفتح المنصة من متصفح داخلي (مثل واتساب). إذا تعلقت نافذة Google افتح الرابط في Chrome أو استخدم الدخول باسم المستخدم وكلمة المرور.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyCurrentUrl}
+                    className="w-full py-1.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-black inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>تم نسخ الرابط</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>نسخ رابط المنصة لفتحه في Chrome</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
               {/* Primary Google OAuth Button */}
               <button
                 type="button"
@@ -425,19 +463,74 @@ export default function LoginPage() {
                 </p>
               )}
             </div>
-          )}
+          ) : (
+            <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  اسم المستخدم أو البريد الإلكتروني
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="username أو teacher@school.com"
+                    required
+                    autoComplete="username"
+                    className="w-full px-3.5 pl-9 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-bold"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
 
-          {/* Admin Login Trigger */}
-          <div className="pt-3 border-t border-slate-100 text-center">
-            <button
-              type="button"
-              onClick={() => setAdminModalOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-700 font-bold transition-colors cursor-pointer py-1 px-2 rounded-lg hover:bg-slate-50"
-            >
-              <ShieldCheck className="w-4 h-4 text-slate-400" />
-              <span>الدخول بالبريد وكلمة المرور (الإدارة)</span>
-            </button>
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  كلمة المرور
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    autoComplete="current-password"
+                    className="w-full px-3.5 pl-9 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-bold"
+                    dir="ltr"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                    aria-label={
+                      showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4 text-blue-600" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={credentialsLoading}
+                className="w-full py-3 disabled:cursor-not-allowed disabled:opacity-60 bg-blue-700 hover:bg-blue-800 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {credentialsLoading && (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                )}
+                <span>
+                  {credentialsLoading ? "جاري التحقق..." : "تسجيل الدخول"}
+                </span>
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Footer */}
@@ -450,76 +543,6 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-
-      {/* Admin Password Login Modal */}
-      <Modal
-        isOpen={adminModalOpen}
-        onClose={() => !adminLoading && setAdminModalOpen(false)}
-        title="تسجيل دخول مسؤول النظام"
-        size="sm"
-      >
-        <form onSubmit={handleAdminSubmit} className="space-y-4 pt-1">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              البريد الإلكتروني
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="admin@school.com"
-                required
-                autoComplete="email"
-                className="w-full px-3.5 pl-9 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-bold"
-                dir="ltr"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              كلمة المرور
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type={showAdminPassword ? "text" : "password"}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                className="w-full px-3.5 pl-9 pr-10 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-bold"
-                dir="ltr"
-              />
-              <button
-                type="button"
-                onClick={() => setShowAdminPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
-                aria-label={
-                  showAdminPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
-                }
-              >
-                {showAdminPassword ? (
-                  <EyeOff className="w-4 h-4 text-blue-600" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={adminLoading}
-            className="w-full py-3 disabled:cursor-not-allowed disabled:opacity-60 bg-blue-700 hover:bg-blue-800 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            {adminLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
-            <span>{adminLoading ? "جاري التحقق..." : "تسجيل الدخول"}</span>
-          </button>
-        </form>
-      </Modal>
 
       {/* Obligatory Post-Login Teacher Onboarding Modal */}
       <TeacherOnboardingModal

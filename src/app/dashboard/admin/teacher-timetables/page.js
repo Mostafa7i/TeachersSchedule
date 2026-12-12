@@ -195,7 +195,21 @@ export default function AdminTeacherTimetablesPage() {
         setSubjects(subjectsRes.data || []);
         setSettings(settingsRes.data || null);
 
-        if (teachersList.length > 0) setSelectedTeacherId(teachersList[0]._id);
+        if (teachersList.length > 0) {
+          const urlTeacherId =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search).get("teacherId")
+              : null;
+          const target = urlTeacherId
+            ? teachersList.find((t) => t._id === urlTeacherId)
+            : null;
+          if (target) {
+            setSelectedTeacherId(target._id);
+            setActiveMainTab("single");
+          } else {
+            setSelectedTeacherId(teachersList[0]._id);
+          }
+        }
         if (currentWeek?._id) setSelectedWeekId(currentWeek._id);
       } catch {
         if (!cancelled) toast.error("فشل تحميل البيانات الأساسية");

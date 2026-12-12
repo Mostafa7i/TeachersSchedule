@@ -2,8 +2,12 @@
 import api from '@/lib/api';
 
 export const authService = {
-  async login(email, password) {
-    const { data } = await api.post('/auth/login', { email, password });
+  async login(identifier, password) {
+    const { data } = await api.post('/auth/login', {
+      identifier,
+      email: identifier,
+      password,
+    });
     return data;
   },
 
