@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { timetableTemplatesService } from "@/services/timetableTemplates.service";
+import { withSectionPath } from "@/lib/sections";
 import { weeksService } from "@/services/schedules.service";
 
 const DAY_NAMES = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"];
@@ -70,7 +71,7 @@ export default function TeacherAvailableTimetablesPage() {
       setTemplateDetail(null);
       if (typeof window !== "undefined") {
         setTimeout(() => {
-          window.location.href = "/dashboard/teacher";
+          window.location.href = withSectionPath("/dashboard/teacher");
         }, 500);
       }
     } catch (err) {

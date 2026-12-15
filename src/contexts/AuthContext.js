@@ -5,6 +5,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo } 
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { authService } from '@/services/auth.service';
+import { getActiveSection, withSectionPath } from '@/lib/sections';
 
 const AuthContext = createContext(null);
 
@@ -135,9 +136,10 @@ export function AuthProvider({ children }) {
     } catch {
       // Proceed with local logout even if network call fails
     } finally {
+      const sec = getActiveSection();
       clearAuthToken();
       setUser(null);
-      router.push('/login');
+      router.push(sec === 'platform' ? '/platform/login' : withSectionPath('/login', sec));
     }
   }, [router]);
 

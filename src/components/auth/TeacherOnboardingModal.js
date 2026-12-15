@@ -5,6 +5,7 @@ import Modal from "@/components/ui/Modal";
 import { useAuth } from "@/contexts/AuthContext";
 import { subjectsService } from "@/services/subjects.service";
 import { timetableTemplatesService } from "@/services/timetableTemplates.service";
+import { withSectionPath } from "@/lib/sections";
 import { weeksService } from "@/services/schedules.service";
 import { useToast } from "@/contexts/ToastContext";
 
@@ -77,7 +78,7 @@ export default function TeacherOnboardingModal({ isOpen, onClose, onComplete }) 
       // Direct navigation to teacher dashboard to view newly assigned schedules
       if (typeof window !== "undefined") {
         setTimeout(() => {
-          window.location.href = "/dashboard/teacher";
+          window.location.href = withSectionPath("/dashboard/teacher");
         }, 400);
       }
     } catch (err) {
@@ -100,7 +101,7 @@ export default function TeacherOnboardingModal({ isOpen, onClose, onComplete }) 
       toast.success("تم حفظ التخصصات بنجاح ✅");
       if (typeof window !== "undefined") {
         setTimeout(() => {
-          window.location.href = "/dashboard/teacher";
+          window.location.href = withSectionPath("/dashboard/teacher");
         }, 400);
       }
     } catch (err) {

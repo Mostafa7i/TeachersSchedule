@@ -5,6 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { PERMISSIONS } from "@/constants";
+import {
+  SECTIONS_META,
+  getActiveSection,
+  stripSectionPrefix,
+  withSectionPath,
+} from "@/lib/sections";
 
 const adminNavItems = [
   {
@@ -352,11 +358,15 @@ export default function Sidebar({ isMobile = false, onClose }) {
   const { user, logout, hasPermission, isAdmin } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const activeSection = getActiveSection(pathname);
+  const sectionMeta = SECTIONS_META[activeSection] || SECTIONS_META.middle;
+  const cleanPathname = stripSectionPrefix(pathname);
+
   const navItems = isAdmin() ? adminNavItems : teacherNavItems;
 
   const isActive = (item) => {
-    if (item.exact) return pathname === item.href;
-    return pathname.startsWith(item.href);
+    if (item.exact) return cleanPathname === item.href;
+    return cleanPathname.startsWith(item.href);
   };
 
   const handleLogout = async () => {
@@ -395,7 +405,9 @@ export default function Sidebar({ isMobile = false, onClose }) {
           </div>
           <div>
             <p className="text-sm font-bold text-white">جداول المدرسة</p>
-            <p className="text-xs text-slate-500">لوحة التحكم</p>
+            <p className="text-[11px] font-bold text-blue-300">
+              {sectionMeta.label}
+            </p>
           </div>
         </div>
         {isMobile && (
@@ -420,7 +432,7 @@ export default function Sidebar({ isMobile = false, onClose }) {
       {/* User Info */}
       <div className="px-4 py-4 border-b border-slate-700/50">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-blue-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-blue-700 flex items-center justify-center text-white font-bold text-sm shrink-0">
             {user?.name?.charAt(0) || "م"}
           </div>
           <div className="min-w-0">
@@ -436,29 +448,42 @@ export default function Sidebar({ isMobile = false, onClose }) {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {filteredItems.map((item) => (
+        {user?.isPlatformAdmin && (
           <Link
-            key={item.href}
-            href={item.href}
+            href="/platform"
             onClick={isMobile ? onClose : undefined}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-              isActive(item)
-                ? "bg-blue-600 text-white shadow-md shadow-blue-900/50 font-bold"
-                : "text-slate-400 hover:text-white hover:bg-slate-800"
-            }`}
+            className="flex items-center gap-2.5 px-3 py-2.5 mb-2 rounded-xl text-xs font-black bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-all"
           >
-            <span
-              className={
-                isActive(item)
-                  ? "text-white"
-                  : "text-slate-500 group-hover:text-white"
-              }
-            >
-              {item.icon}
-            </span>
-            {item.label}
+            <span>🌐</span>
+            <span>لوحة مدير المنصة (كل الأقسام)</span>
           </Link>
-        ))}
+        )}
+        {filteredItems.map((item) => {
+          const targetHref = withSectionPath(item.href, activeSection);
+          return (
+            <Link
+              key={item.href}
+              href={targetHref}
+              onClick={isMobile ? onClose : undefined}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                isActive(item)
+                  ? "bg-blue-600 text-white shadow-md shadow-blue-900/50 font-bold"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800"
+              }`}
+            >
+              <span
+                className={
+                  isActive(item)
+                    ? "text-white"
+                    : "text-slate-500 group-hover:text-white"
+                }
+              >
+                {item.icon}
+              </span>
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
 
       {/* Logout */}

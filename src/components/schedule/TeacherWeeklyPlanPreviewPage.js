@@ -208,7 +208,7 @@ export default function TeacherWeeklyPlanPreviewPage({
   };
 
   return (
-    <div className="space-y-3 max-w-full overflow-hidden">
+    <div className="space-y-3 max-w-full ">
       {/* Controls: Week Navigator + Export Buttons */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="flex-1">
@@ -226,7 +226,7 @@ export default function TeacherWeeklyPlanPreviewPage({
         /> */}
       </div>
       {/* Class Filter Bar with Distinct Colors (Multi-select) */}
-      <div className="bg-white sticky  top-10 rounded-3xl p-2 w-full  border border-gray-200 shadow-xs  items-center justify-between gap-3">
+      <div className="bg-white/10 backdrop-blur-md sticky z-50  top-0 rounded-md p-2 w-full  border border-gray-300 shadow-md  items-center justify-between gap-2">
         <div className="text-xs mb-1 font-bold text-gray-700 flex items-center gap-1.5 flex-wrap">
           <span>🏫</span>
           <p>تصفية حسب الفصل:</p>

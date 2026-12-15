@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
 import Image from "next/image";
 import {
   Eye,
@@ -14,10 +15,22 @@ import {
   Copy,
   Check,
   KeyRound,
+  ArrowLeftRight,
+  Globe,
+  GraduationCap,
+  ShieldAlert,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import TeacherOnboardingModal from "@/components/auth/TeacherOnboardingModal";
+import {
+  SECTIONS_META,
+  SCHOOL_SECTIONS,
+  DEFAULT_SECTION,
+  getActiveSection,
+  setActiveSectionCookie,
+  withSectionPath,
+} from "@/lib/sections";
 
 function detectInAppBrowser() {
   if (typeof navigator === "undefined") return false;
@@ -27,15 +40,76 @@ function detectInAppBrowser() {
   );
 }
 
+const SECTION_THEMES = {
+  ebtday: {
+    pageBg: "from-emerald-950 via-teal-950 to-slate-950",
+    orbTop: "bg-emerald-500/20",
+    orbBottom: "bg-teal-400/20",
+    heroPill: "bg-emerald-500/20 border-emerald-400/40 text-emerald-200",
+    cardBanner: "bg-emerald-50 border-emerald-200 text-emerald-900",
+    cardBannerSub: "text-emerald-700",
+    activeTab: "bg-emerald-600 text-white shadow-sm",
+    submitBtn: "bg-emerald-600 hover:bg-emerald-700",
+    stageNum: "المرحلة الابتدائية",
+  },
+  middle: {
+    pageBg: "from-slate-950 via-blue-950 to-indigo-950",
+    orbTop: "bg-blue-600/20",
+    orbBottom: "bg-indigo-500/20",
+    heroPill: "bg-blue-500/20 border-blue-400/40 text-blue-200",
+    cardBanner: "bg-blue-50 border-blue-200 text-blue-900",
+    cardBannerSub: "text-blue-700",
+    activeTab: "bg-blue-600 text-white shadow-sm",
+    submitBtn: "bg-blue-700 hover:bg-blue-800",
+    stageNum: "المرحلة المتوسطة",
+  },
+  thanawy: {
+    pageBg: "from-slate-950 via-purple-950 to-indigo-950",
+    orbTop: "bg-purple-600/20",
+    orbBottom: "bg-violet-500/20",
+    heroPill: "bg-purple-500/20 border-purple-400/40 text-purple-200",
+    cardBanner: "bg-purple-50 border-purple-200 text-purple-900",
+    cardBannerSub: "text-purple-700",
+    activeTab: "bg-purple-600 text-white shadow-sm",
+    submitBtn: "bg-purple-700 hover:bg-purple-800",
+    stageNum: "المرحلة الثانوية",
+  },
+  platform: {
+    pageBg: "from-slate-950 via-zinc-900 to-slate-950",
+    orbTop: "bg-amber-500/20",
+    orbBottom: "bg-orange-500/15",
+    heroPill: "bg-amber-500/20 border-amber-400/40 text-amber-200",
+    cardBanner: "bg-amber-50 border-amber-200 text-amber-950",
+    cardBannerSub: "text-amber-800",
+    activeTab: "bg-slate-900 text-white shadow-sm",
+    submitBtn: "bg-slate-900 hover:bg-slate-800",
+    stageNum: "الإدارة العليا لجميع الأقسام",
+  },
+};
+
 export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleStatusText, setGoogleStatusText] = useState("");
   const [gsiReady, setGsiReady] = useState(false);
   const [inlineError, setInlineError] = useState("");
+  const [wrongSectionInfo, setWrongSectionInfo] = useState(null);
+  const [pendingGooglePayload, setPendingGooglePayload] = useState(null);
   const [inAppBrowser] = useState(() => detectInAppBrowser());
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const [loginTab, setLoginTab] = useState("google"); // "google" | "credentials"
+  const pathname = usePathname();
+  const [activeSection, setActiveSection] = useState(DEFAULT_SECTION);
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      setActiveSection(getActiveSection(pathname));
+    });
+  }, [pathname]);
+  const sectionMeta = SECTIONS_META[activeSection] || SECTIONS_META.middle;
+  const theme = SECTION_THEMES[activeSection] || SECTION_THEMES.middle;
+
+  const [loginTab, setLoginTab] = useState(
+    activeSection === "platform" ? "credentials" : "google",
+  ); // "google" | "credentials"
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -48,46 +122,68 @@ export default function LoginPage() {
   const toast = useToast();
   const router = useRouter();
 
+  const resolvePostLoginRoute = useCallback(
+    (targetUser) => {
+      if (targetUser?.isPlatformAdmin) {
+        if (activeSection === "platform" || pathname === "/login") {
+          return "/platform";
+        }
+        return withSectionPath("/dashboard/admin", activeSection);
+      }
+      const userSection = targetUser?.section || activeSection;
+      if (targetUser?.role?.isSystem) {
+        return withSectionPath("/dashboard/admin", userSection);
+      }
+      if (targetUser?.isProfileComplete) {
+        return withSectionPath("/dashboard/teacher", userSection);
+      }
+      return withSectionPath("/complete-profile", userSection);
+    },
+    [activeSection, pathname],
+  );
+
   // Auto-redirect already-authenticated users (keeps teachers logged in seamlessly)
   useEffect(() => {
     if (authLoading || !user || showOnboarding) return;
-    if (user.role?.isSystem) {
-      router.replace("/dashboard/admin");
-    } else if (user.isProfileComplete) {
-      router.replace("/dashboard/teacher");
-    } else {
-      router.replace("/complete-profile");
-    }
-  }, [authLoading, user, showOnboarding, router]);
+    router.replace(resolvePostLoginRoute(user));
+  }, [authLoading, user, showOnboarding, router, resolvePostLoginRoute]);
 
   const handleGoogleAuthSuccess = useCallback(
     async (payload) => {
       setGoogleLoading(true);
       setGoogleStatusText("جاري تأكيد الحساب وتجهيز لوحتك...");
       setInlineError("");
+      setWrongSectionInfo(null);
       try {
         const loggedUser = await googleLogin(payload);
+        setPendingGooglePayload(null);
 
         if (!loggedUser.isProfileComplete && !loggedUser.role?.isSystem) {
           setShowOnboarding(true);
         } else {
           toast.success(`مرحباً أ. ${loggedUser.name} 👋`);
-          const isAdmin = loggedUser.role?.isSystem === true;
-          router.replace(isAdmin ? "/dashboard/admin" : "/dashboard/teacher");
+          router.replace(resolvePostLoginRoute(loggedUser));
         }
       } catch (err) {
+        const data = err.response?.data;
         const msg =
-          err.response?.data?.message ||
+          data?.message ||
           err.userMessage ||
           "فشل تسجيل الدخول بحساب Google، يرجى المحاولة مرة أخرى";
         setInlineError(msg);
+        if (data?.wrongSection) {
+          setWrongSectionInfo(data);
+          if (data?.canCreateInNewSection) {
+            setPendingGooglePayload(payload);
+          }
+        }
         toast.error(msg);
       } finally {
         setGoogleLoading(false);
         setGoogleStatusText("");
       }
     },
-    [googleLogin, router, toast],
+    [googleLogin, router, toast, resolvePostLoginRoute],
   );
 
   const initGoogleClient = useCallback(() => {
@@ -270,6 +366,7 @@ export default function LoginPage() {
   const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
     setInlineError("");
+    setWrongSectionInfo(null);
     if (!identifier.trim() || !password) {
       toast.error("يرجى إدخال اسم المستخدم أو البريد وكلمة المرور");
       return;
@@ -281,15 +378,17 @@ export default function LoginPage() {
         password.trim(),
       );
       toast.success(`مرحباً ${loggedUser.name} 👋`);
-      router.replace(
-        loggedUser.role?.isSystem ? "/dashboard/admin" : "/dashboard/teacher",
-      );
+      router.replace(resolvePostLoginRoute(loggedUser));
     } catch (err) {
+      const data = err.response?.data;
       const msg =
-        err.response?.data?.message ||
+        data?.message ||
         err.userMessage ||
         "اسم المستخدم أو كلمة المرور غير صحيحة";
       setInlineError(msg);
+      if (data?.wrongSection) {
+        setWrongSectionInfo(data);
+      }
       toast.error(msg);
     } finally {
       setCredentialsLoading(false);
@@ -297,15 +396,21 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-950 via-blue-950 to-indigo-950 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-      {/* Subtle decorative glow */}
-      <div className="absolute -top-32 -right-32 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+    <div
+      className={`min-h-screen bg-linear-to-br ${theme.pageBg} flex items-center justify-center p-4 sm:p-6 relative overflow-hidden transition-colors duration-300`}
+    >
+      {/* Section-tinted decorative glow */}
+      <div
+        className={`absolute -top-32 -right-32 w-80 h-80 rounded-full ${theme.orbTop} blur-3xl pointer-events-none`}
+      />
+      <div
+        className={`absolute -bottom-32 -left-32 w-80 h-80 rounded-full ${theme.orbBottom} blur-3xl pointer-events-none`}
+      />
 
       <div className="w-full max-w-md relative z-10 space-y-5">
-        {/* School Logo & Title */}
+        {/* School Logo & Section Hero Title */}
         <div className="text-center space-y-2.5">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5 shadow-2xl mx-auto">
+          <div className="inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5 shadow-2xl mx-auto">
             <Image
               src="/logo.png"
               alt="شعار المدرسة"
@@ -318,64 +423,171 @@ export default function LoginPage() {
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             نظام إدارة الجداول المدرسية
           </h1>
-          <p className="text-blue-200/90 text-xs sm:text-sm font-medium">
-            بوابة تسجيل الدخول الموحد للمعلمين والإدارة
-          </p>
+          <div
+            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-black shadow-lg ${theme.heroPill}`}
+          >
+            <GraduationCap className="w-4 h-4 shrink-0" />
+            <span>بوابة {sectionMeta.label}</span>
+          </div>
         </div>
 
         {/* Main Login Card */}
-        <div className="bg-white text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-6 sm:p-8 space-y-5">
-          <div className="text-center space-y-1.5">
-            <h2 className="text-xl font-black text-slate-900">تسجيل الدخول</h2>
-            <p className="text-xs text-slate-500 font-medium leading-relaxed">
-              اختر طريقة الدخول المناسبة بحساب Google أو باسم المستخدم وكلمة المرور
+        <div className="bg-white text-slate-900 rounded-3xl shadow-2xl border border-white/20 p-5 sm:p-7 space-y-4">
+          {/* Interactive Section Switcher RIGHT AT THE TOP so teachers never pick the wrong stage */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-500">
+              <span>اختر القسم / المرحلة الدراسية:</span>
+              <Link
+                href="/platform/login"
+                onClick={() => setActiveSectionCookie("platform")}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md transition-colors ${
+                  activeSection === "platform"
+                    ? "bg-amber-100 text-amber-900 font-black"
+                    : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                }`}
+              >
+                <Globe className="w-3 h-3" />
+                <span>مدير المنصة</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+              {SCHOOL_SECTIONS.map((secKey) => {
+                const meta = SECTIONS_META[secKey];
+                const secTheme = SECTION_THEMES[secKey];
+                const isCurrent = activeSection === secKey;
+                return (
+                  <Link
+                    key={secKey}
+                    href={`${meta.prefix}/login`}
+                    onClick={() => {
+                      setActiveSectionCookie(secKey);
+                      setInlineError("");
+                      setWrongSectionInfo(null);
+                    }}
+                    className={`py-2 px-2 rounded-xl text-center text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                      isCurrent
+                        ? secTheme.activeTab
+                        : "text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isCurrent ? "bg-white" : meta.dotClass
+                      }`}
+                    />
+                    <span>{meta.shortLabel}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Unmistakable Active Section Confirmation Box */}
+          <div
+            className={`rounded-2xl border p-3 text-center space-y-0.5 ${theme.cardBanner}`}
+          >
+            <p className="text-xs sm:text-sm font-black">
+              أنت تسجل الدخول الآن في: {sectionMeta.label}
+            </p>
+            <p className={`text-[11px] font-semibold ${theme.cardBannerSub}`}>
+              {activeSection === "platform"
+                ? "مخصص لمدير المنصة فقط لمتابعة الأقسام الثلاثة"
+                : `مخصص لمعلمي وإدارة ${theme.stageNum} — تأكد من اختيار مرحلتك قبل المتابعة`}
             </p>
           </div>
 
-          {/* 90-day session pill */}
-          <div className="flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 rounded-2xl text-[11px] font-bold">
-            <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>جلسة ممتدة تلقائياً (90 يوماً) — دخول لمرة واحدة</span>
-          </div>
+          {/* Login Method Tabs (hide Google option or de-emphasize on platform if desired, keep both clean) */}
+          {activeSection !== "platform" && (
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginTab("google");
+                  setInlineError("");
+                  setWrongSectionInfo(null);
+                }}
+                className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  loginTab === "google"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                حساب Google
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginTab("credentials");
+                  setInlineError("");
+                  setWrongSectionInfo(null);
+                }}
+                className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  loginTab === "credentials"
+                    ? "bg-white text-blue-800 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>اسم المستخدم وكلمة المرور</span>
+              </button>
+            </div>
+          )}
 
-          {/* Login Method Tabs */}
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
-            <button
-              type="button"
-              onClick={() => {
-                setLoginTab("google");
-                setInlineError("");
-              }}
-              className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                loginTab === "google"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              حساب Google
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLoginTab("credentials");
-                setInlineError("");
-              }}
-              className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-                loginTab === "credentials"
-                  ? "bg-white text-blue-800 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>اسم المستخدم وكلمة المرور</span>
-            </button>
-          </div>
-
-          {/* Inline actionable error box */}
+          {/* Inline actionable error box + Wrong Section Auto-Switch CTA */}
           {inlineError && (
-            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-right flex items-start gap-2 text-rose-800 text-xs">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <p className="font-bold leading-relaxed flex-1">{inlineError}</p>
+            <div
+              className={`rounded-2xl p-3.5 text-right space-y-2.5 border text-xs ${
+                wrongSectionInfo
+                  ? "bg-amber-50 border-amber-300 text-amber-950"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                {wrongSectionInfo ? (
+                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                )}
+                <p className="font-bold leading-relaxed flex-1">{inlineError}</p>
+              </div>
+
+              {wrongSectionInfo?.redirectLoginPath && (
+                <div className="space-y-2 pt-1">
+                  <Link
+                    href={wrongSectionInfo.redirectLoginPath}
+                    onClick={() => {
+                      setActiveSectionCookie(wrongSectionInfo.wrongSection);
+                      setInlineError("");
+                      setWrongSectionInfo(null);
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                    <span>
+                      الانتقال لتسجيل الدخول في{" "}
+                      {wrongSectionInfo.wrongSectionLabel}
+                    </span>
+                  </Link>
+
+                  {wrongSectionInfo.canCreateInNewSection &&
+                    pendingGooglePayload && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleGoogleAuthSuccess({
+                            ...pendingGooglePayload,
+                            confirmNewSection: true,
+                          })
+                        }
+                        className="w-full py-1.5 px-3 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] cursor-pointer transition-colors"
+                      >
+                        أنا أدرّس في القسمين بالفعل — إنشاء حساب جديد في{" "}
+                        {sectionMeta.label}
+                      </button>
+                    )}
+                </div>
+              )}
             </div>
           )}
 
@@ -387,7 +599,7 @@ export default function LoginPage() {
                 جاري التحقق من الجلسة المحفوظة...
               </span>
             </div>
-          ) : loginTab === "google" ? (
+          ) : loginTab === "google" && activeSection !== "platform" ? (
             <div className="space-y-3">
               {/* In-app browser warning (WhatsApp / Facebook / Telegram) */}
               {inAppBrowser && (
@@ -520,7 +732,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={credentialsLoading}
-                className="w-full py-3 disabled:cursor-not-allowed disabled:opacity-60 bg-blue-700 hover:bg-blue-800 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className={`w-full py-3 disabled:cursor-not-allowed disabled:opacity-60 ${theme.submitBtn} text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer`}
               >
                 {credentialsLoading && (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -531,6 +743,11 @@ export default function LoginPage() {
               </button>
             </form>
           )}
+          {/* Subtle 90-day session hint */}
+          <div className="flex items-center justify-center gap-1.5 text-slate-500 pt-1 border-t border-slate-100 text-[11px] font-semibold">
+            <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>جلسة ممتدة تلقائياً (90 يوماً) — دخول لمرة واحدة</span>
+          </div>
         </div>
 
         {/* Footer */}
@@ -549,7 +766,7 @@ export default function LoginPage() {
         isOpen={showOnboarding}
         onComplete={() => {
           setShowOnboarding(false);
-          router.replace("/dashboard/teacher");
+          router.replace(withSectionPath("/dashboard/teacher", activeSection));
         }}
       />
     </div>

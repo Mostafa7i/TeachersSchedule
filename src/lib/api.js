@@ -1,6 +1,7 @@
 // lib/api.js - Axios instance configured for the backend API
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { getActiveSection, stripSectionPrefix, withSectionPath } from './sections';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -13,7 +14,7 @@ const api = axios.create({
   },
 });
 
-// Request interceptor — attach token if available
+// Request interceptor — attach token and active school section if available
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== 'undefined') {
@@ -25,6 +26,7 @@ api.interceptors.request.use(
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      config.headers['X-School-Section'] = getActiveSection();
     }
     return config;
   },
@@ -51,7 +53,7 @@ api.interceptors.response.use(
         url.includes('/auth/google');
       const isLoginPage =
         typeof window !== 'undefined' &&
-        window.location.pathname.startsWith('/login');
+        stripSectionPrefix(window.location.pathname).startsWith('/login');
 
       // Clear invalid/expired tokens only on explicit 401
       if (typeof window !== 'undefined') {
@@ -63,7 +65,11 @@ api.interceptors.response.use(
 
       // Only redirect if NOT already on login page and NOT an auth check/login request
       if (typeof window !== 'undefined' && !isLoginPage && !isAuthEndpoint) {
-        window.location.href = '/login';
+        const activeSec = getActiveSection();
+        window.location.href =
+          activeSec === 'platform'
+            ? '/platform/login'
+            : withSectionPath('/login', activeSec);
       }
     }
     return Promise.reject(error);

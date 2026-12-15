@@ -1,21 +1,36 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { getActiveSection, withSectionPath } from '@/lib/sections';
 
 export default function DashboardPage() {
   const { user, loading, isAdmin } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (loading) return;
+    const activeSection = getActiveSection(pathname);
     if (!user) {
-      router.replace('/login');
+      router.replace(withSectionPath('/login', activeSection));
       return;
     }
-    router.replace(isAdmin() ? '/dashboard/admin' : '/dashboard/teacher');
-  }, [user, loading, isAdmin, router]);
+    if (user.isPlatformAdmin && activeSection === 'platform') {
+      router.replace('/platform');
+      return;
+    }
+    const targetSection = user.isPlatformAdmin
+      ? activeSection
+      : user.section || activeSection;
+    router.replace(
+      withSectionPath(
+        isAdmin() ? '/dashboard/admin' : '/dashboard/teacher',
+        targetSection
+      )
+    );
+  }, [user, loading, isAdmin, router, pathname]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">

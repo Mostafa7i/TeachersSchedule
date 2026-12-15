@@ -171,7 +171,7 @@ export default function WeeklyScheduleTable({
     return targetDate.toLocaleDateString("ar-SA", {
       month: "numeric",
       day: "numeric",
-      year: "numeric",
+      // year: "numeric",
     });
   };
 
@@ -199,7 +199,12 @@ export default function WeeklyScheduleTable({
     }
 
     // 2. If no teacher is assigned to this slot yet, allow editing if subject matches teacher's subjects
-    if (!cellData.teacher && !cellData.customTeacherName && canEditGranular && cellData.subject) {
+    if (
+      !cellData.teacher &&
+      !cellData.customTeacherName &&
+      canEditGranular &&
+      cellData.subject
+    ) {
       const cellSubjectId = cellData.subject._id
         ? cellData.subject._id.toString()
         : cellData.subject.toString();
@@ -628,28 +633,30 @@ export default function WeeklyScheduleTable({
         <div className="grid grid-cols-1  gap-4 items-center text-center md:text-right">
           {/* Ministry / Department info */}
           <div className="text-xs text-slate-600 space-y-1 font-medium leading-relaxed">
-            <p className="font-bold text-sm  text-green-700">{settings?.ministryHeader || "الإدارة العامة للتعليم"}</p>
+            <p className="font-bold text-sm  text-green-700">
+              {settings?.ministryHeader || "الإدارة العامة للتعليم"}
+            </p>
           </div>
 
           {/* School Name & Title */}
           <div className="text-center space-y-1">
-                     {/* Logo & Week Info */}
-          <div className="flex flex-col items-center  justify-center gap-">
-            {settings?.logo ? (
-              <img
-                src={getLogoUrl(settings.logo)}
-                alt="School Logo"
-                className="h-20 w-auto object-contain"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-black text-lg shadow-xs">
-                🏫
+            {/* Logo & Week Info */}
+            <div className="flex flex-col items-center  justify-center gap-">
+              {settings?.logo ? (
+                <img
+                  src={getLogoUrl(settings.logo)}
+                  alt="School Logo"
+                  className="h-20 w-auto object-contain"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-black text-lg shadow-xs">
+                  🏫
+                </div>
+              )}
+              <div className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
+                {week?.label || "الأسبوع الدراسي"}
               </div>
-            )}
-            <div className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-xl border border-slate-200">
-              {week?.label || "الأسبوع الدراسي"}
             </div>
-          </div>
             <h2 className="sm:text-2xl font-black text-slate-900 tracking-tight">
               {settings?.schoolName || "مدرسة الشروق التربية"}
             </h2>
@@ -694,8 +701,6 @@ export default function WeeklyScheduleTable({
               </div>
             )}
           </div>
-
- 
         </div>
       </div>
       {unsavedCount > 0 && !readOnly && (
@@ -722,7 +727,7 @@ export default function WeeklyScheduleTable({
       )}
       {/* Verify Plan Completion Action Bar */}
       {!readOnly && enableInlineEdit && fullWeekAudit.totalCells > 0 && (
-        <div className="no-print no-export flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/50 px-3.5 py-2.5 shadow-2xs">
+        <div className="no-print no-export flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/50 px-3 py-1.5 shadow-2xs">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
             <span
               className={`w-2.5 h-2.5 rounded-full ${
@@ -748,7 +753,7 @@ export default function WeeklyScheduleTable({
           <button
             type="button"
             onClick={handleCheckPlanCompletion}
-            className="inline-flex w-full justify-center items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-blue-700 px-3.5 py-2 text-xs font-black text-white shadow-xs transition-colors cursor-pointer"
+            className="inline-flex w-full justify-center items-center gap-1.5 rounded-xl bg-slate-700 hover:bg-blue-700 px-3.5 py-2 text-xs font-black text-white shadow-xs transition-colors cursor-pointer"
           >
             <span>🔍</span>
             <span>تأكد من انتهاء الخطة</span>
@@ -776,8 +781,8 @@ export default function WeeklyScheduleTable({
           </button>
         </div>
       </div>
-        {/* Line */}
-          <div className="h-0.5 w-full bg-gray-500/80 rounded-full"/>
+      {/* Line */}
+      <div className="h-0.5 w-full bg-gray-500/80 rounded-full" />
 
       {/* ========================================================================= */}
       {/* MOBILE CARDS VIEW: Direct Inline Inputs on Phone                          */}
@@ -804,7 +809,10 @@ export default function WeeklyScheduleTable({
               !isHomeworkExemptSubject(c.subject) &&
               isBlank(getCellValue(c, "homework")),
           ).length;
-          if (totalCells === 0 || (missingLesson === 0 && missingHomework === 0)) {
+          if (
+            totalCells === 0 ||
+            (missingLesson === 0 && missingHomework === 0)
+          ) {
             return null;
           }
 
@@ -850,7 +858,25 @@ export default function WeeklyScheduleTable({
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
           >
-            <span>📅 الكل</span>
+            <span>📅 كل الايام لـ</span>
+            {selectedClassesList.length > 0 ? (
+              <>
+                {selectedClassesList.map((cls) => (
+                  <span
+                    key={cls}
+                    className={`px-2 py-0.5 rounded-full text-xs font-black shadow-xs ${getClassBadgeStyle(cls).solid}`}
+                  >
+                     {cls}
+                  </span>
+                ))}
+              </>
+            ) : (
+              <>
+                <span className="bg-blue-600 text-white px-1.5 py-0.5 rounded-full text-[11px] font-bold">
+                  جميع الفصول
+                </span>
+              </>
+            )}
           </button>
           {daysList.map((day) => {
             const isSel = selectedMobileDay === day;
@@ -861,6 +887,8 @@ export default function WeeklyScheduleTable({
                 : slots.filter((c) => checkCanEditCell(c)).length;
               return acc + count;
             }, 0);
+            const hasNoLessons = entriesCount === 0;
+
             // Count missing lessons for this day
             const dayMissing = periodsList.reduce((acc, p) => {
               const slots = scheduleMatrix[day]?.[p] || [];
@@ -873,6 +901,7 @@ export default function WeeklyScheduleTable({
                   .length
               );
             }, 0);
+
             return (
               <button
                 key={day}
@@ -881,9 +910,11 @@ export default function WeeklyScheduleTable({
                 className={`shrink-0 px-3 py-1.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                   isSel
                     ? "bg-blue-600 text-white shadow-xs"
-                    : dayMissing > 0
-                      ? "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    : hasNoLessons
+                      ? "bg-gray-100 text-gray-400 hover:bg-gray-200"
+                      : dayMissing > 0
+                        ? "bg-red-50 text-red-700 border border-red-200 hover:bg-red-100"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
                 <span>{day}</span>
@@ -891,14 +922,16 @@ export default function WeeklyScheduleTable({
                   className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                     isSel
                       ? "bg-white/25 text-white"
-                      : dayMissing > 0
-                        ? "bg-red-200 text-red-700"
-                        : "bg-gray-200 text-gray-600"
+                      : hasNoLessons
+                        ? "bg-gray-200 text-gray-400"
+                        : dayMissing > 0
+                          ? "bg-red-200 text-red-700"
+                          : "bg-gray-200 text-gray-600"
                   }`}
                 >
                   {entriesCount}
                 </span>
-                {dayMissing > 0 && !isSel && (
+                {!hasNoLessons && dayMissing > 0 && !isSel && (
                   <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 )}
               </button>
@@ -910,360 +943,448 @@ export default function WeeklyScheduleTable({
         {(selectedMobileDay === "__all__" ? daysList : [selectedMobileDay]).map(
           (currentDay) => {
             const isDayCollapsed = !expandedDays.has(currentDay);
+            const dayHasLessons = periodsList.some((p) => {
+              const slots = scheduleMatrix[currentDay]?.[p] || [];
+              return canEditAny
+                ? slots.length > 0
+                : slots.some((c) => checkCanEditCell(c));
+            });
             return (
-            <div key={currentDay} className="space-y-3">
-              {/* Day Banner — click to collapse/expand */}
-              <button
-                type="button"
-                onClick={() => toggleDayExpand(currentDay)}
-                className="w-full flex items-center justify-between bg-slate-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold sticky top-0 z-10 shadow-sm transition-colors hover:bg-slate-700 active:bg-slate-900"
-              >
-                <span className="flex items-center gap-1.5">
-                  <span>📅</span>
-                  <span>
-                    {currentDay} ({getDayDateFormatted(currentDay)})
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                {(() => {
-                  const dayMissing = periodsList.reduce((acc, p) => {
-                    const slots = scheduleMatrix[currentDay]?.[p] || [];
-                    const visible = canEditAny
-                      ? slots
-                      : slots.filter((c) => checkCanEditCell(c));
-                    return (
-                      acc +
-                      visible.filter((c) =>
-                        isBlank(getCellValue(c, "lessonTitle")),
-                      ).length
-                    );
-                  }, 0);
-                  return dayMissing > 0 ? (
-                    <span className="bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full animate-pulse">
-                      {dayMissing} ناقص
-                    </span>
-                  ) : (
-                    <span className="bg-emerald-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
-                      ✓ مكتمل
-                    </span>
-                  );
-                })()}
-                {/* Chevron */}
-                <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${isDayCollapsed ? "rotate-180" : "rotate-0"}`}
-                  fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              <div key={currentDay} className="space-y-3">
+                {/* Day Banner — click to collapse/expand */}
+                <button
+                  type="button"
+                  onClick={() => toggleDayExpand(currentDay)}
+                  className="w-full flex items-center justify-between bg-slate-800 text-white px-3.5 py-2 rounded-2xl text-xs font-bold sticky top-0 z-10 shadow-sm transition-colors hover:bg-slate-700 active:bg-slate-900"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
-                </svg>
-                </span>
-              </button>
+                  <span className="flex items-center gap-1.5">
+                    <span>📅</span>
+                    <span>
+                      {currentDay} ({getDayDateFormatted(currentDay)})
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {(() => {
+                      let dayTotal = 0;
+                      let dayMissing = 0;
 
-              {/* Period Cards — hidden when day is collapsed */}
-              {!isDayCollapsed && (
-              <div className="space-y-3">
-                {periodsList.map((period) => {
-                  const cellEntries =
-                    scheduleMatrix[currentDay]?.[period] || [];
+                      periodsList.forEach((p) => {
+                        const slots = scheduleMatrix[currentDay]?.[p] || [];
+                        const visible = canEditAny
+                          ? slots
+                          : slots.filter((c) => checkCanEditCell(c));
+                        dayTotal += visible.length;
+                        dayMissing += visible.filter((c) =>
+                          isBlank(getCellValue(c, "lessonTitle")),
+                        ).length;
+                      });
 
-                  // For non-admin teachers: only show cells assigned to this teacher!
-                  const visibleEntries = canEditAny
-                    ? cellEntries
-                    : cellEntries.filter((cell) => checkCanEditCell(cell));
+                      // لا توجد حصص في هذا اليوم
+                      if (dayTotal === 0) {
+                        return (
+                          <span className="bg-slate-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                            لا توجد حصص لـفصل
+                            {selectedClassesList.length > 0 ? (
+                              <>
+                                {selectedClassesList.map((cls) => (
+                                  <span
+                                    key={cls}
+                                    className={`text-sky-200`}
+                                  >
+                                   , {cls}
+                                  </span>
+                                ))}
+                              </>
+                            ) : (
+                              <>
+                                <span>
+                                  جميع الفصول
+                                </span>
+                              </>
+                            )}
+                          </span>
+                        );
+                      }
 
-                  if (visibleEntries.length === 0) {
-                    // If teacher has no class assigned in this period -> show Lock card!
-                    if (!canEditAny) {
-                      return (
-                        <div
-                          key={`${currentDay}-${period}`}
-                          className="p-2 bg-linear-to-r bg-slate-100/70 via-gray-300 border border-slate-200/80 rounded-2xl flex items-center justify-between shadow-2xs"
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="w-7 h-7 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-black text-xs">
-                              {period}
-                            </span>
+                      return dayMissing > 0 ? (
+                        <span className="bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full animate-pulse">
+                          {dayMissing} ناقص
+                        </span>
+                      ) : (
+                        <span className="bg-emerald-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                          ✓ مكتمل لـ
+                          {selectedClassesList.length > 0 ? (
+                            <>
+                              {selectedClassesList.map((cls) => (
+                                <span
+                                  key={cls}
+                                  className={``}
+                                >
+                                 , {cls}
+                                </span>
+                              ))}
+                            </>
+                          ) : (
+                            <>
+                              <span >
+                                جميع الفصول
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      );
+                    })()}
+                    {/* Chevron */}
+                    <svg
+                      className={`w-4 h-4 transition-transform duration-200 ${isDayCollapsed ? "rotate-180" : "rotate-0"}`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2.5}
+                        d="M5 15l7-7 7 7"
+                      />
+                    </svg>
+                  </span>
+                </button>
+
+                {/* Period Cards — hidden when day is collapsed */}
+                {!isDayCollapsed && dayHasLessons && (
+                  <div className="space-y-3">
+                    {periodsList.map((period) => {
+                      const cellEntries =
+                        scheduleMatrix[currentDay]?.[period] || [];
+
+                      // For non-admin teachers: only show cells assigned to this teacher!
+                      const visibleEntries = canEditAny
+                        ? cellEntries
+                        : cellEntries.filter((cell) => checkCanEditCell(cell));
+
+                      if (visibleEntries.length === 0) {
+                        // If teacher has no class assigned in this period -> show Lock card!
+                        if (!canEditAny) {
+                          return (
+                            <div
+                              key={`${currentDay}-${period}`}
+                              className="p-2 bg-linear-to-r bg-slate-100/70 via-gray-300 border border-slate-200/80 rounded-2xl flex items-center justify-between shadow-2xs"
+                            >
+                              <div className="flex items-center gap-3">
+                                <span className="w-7 h-7 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-black text-xs">
+                                  {period}
+                                </span>
+                                <div>
+                                  <span className="font-bold text-xs text-slate-700 block">
+                                    الحصة {period}
+                                  </span>
+                                  <span className="text-[11px] text-slate-400 font-medium">
+                                    حصة غير مسندة لجدولك
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold shadow-2xs">
+                                <Lock size={13} className="text-amber-500" />
+                                <span>مغلق</span>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        // Admin empty slot
+                        return (
+                          <div
+                            key={`${currentDay}-${period}`}
+                            className="p-2 bg-slate-50 border border-dashed border-slate-300 rounded-2xl flex items-center justify-between gap-3 text-xs text-slate-500"
+                          >
                             <div>
-                              <span className="font-bold text-xs text-slate-700 block">
+                              <span className="font-bold block text-slate-700">
                                 الحصة {period}
                               </span>
-                              <span className="text-[11px] text-slate-400 font-medium">
-                                حصة غير مسندة لجدولك
-                              </span>
+                              <span>لا توجد حصة مسندة</span>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold shadow-2xs">
-                            <Lock size={13} className="text-amber-500" />
-                            <span>مغلق</span>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    // Admin empty slot
-                    return (
-                      <div
-                        key={`${currentDay}-${period}`}
-                        className="p-2 bg-slate-50 border border-dashed border-slate-300 rounded-2xl flex items-center justify-between gap-3 text-xs text-slate-500"
-                      >
-                        <div>
-                          <span className="font-bold block text-slate-700">
-                            الحصة {period}
-                          </span>
-                          <span>لا توجد حصة مسندة</span>
-                        </div>
-                        {isSuperAdmin && onEditCell && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onEditCell(
-                                null,
-                                currentDay,
-                                period,
-                                singleSelectedClass,
-                              )
-                            }
-                            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-blue-700"
-                            title="إضافة حصة وتحديد المادة والمدرس والفصل"
-                          >
-                            <span>＋</span>
-                            <span>إضافة حصة</span>
-                          </button>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  return visibleEntries.map((cell, entryIdx) => {
-                    const canEdit =
-                      checkCanEditCell(cell) && !readOnly && enableInlineEdit;
-                    const lockedCell = !canEdit;
-                    const isDirty = Boolean(localEdits[cell._id]);
-                    const isSaved = Boolean(savedRowSuccess[cell._id]);
-                    const isSaving = savingRowId === cell._id;
-                    const classStyle = getClassBadgeStyle(cell.className);
-                    const lessonMissing = isBlank(
-                      getCellValue(cell, "lessonTitle"),
-                    );
-                    const homeworkMissing = isBlank(
-                      getCellValue(cell, "homework"),
-                    );
-                    const hasMissing =
-                      canEdit && (lessonMissing || homeworkMissing);
-
-                    return (
-                      <div
-                        key={cell._id || `${currentDay}-${period}-${entryIdx}`}
-                        data-slot-key={`${currentDay}-${period}`}
-                        className={`p-2 rounded-2xl border shadow-xs transition-all space-y-3 ${
-                          lockedCell
-                            ? "bg-slate-100 border-slate-300 text-slate-700"
-                            : isSaved
-                              ? "bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-300"
-                              : isDirty
-                                ? "bg-amber-50/60 border-amber-300 ring-1 ring-amber-300"
-                                : hasMissing
-                                  ? "bg-white border-red-200 ring-1 ring-red-100"
-                                  : "bg-white border-gray-200"
-                        }`}
-                      >
-                        {/* Card Header */}
-                        <div className="flex items-center justify-between border-b border-gray-300  pb-2">
-                          <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xs">
-                              {period}
-                            </span>
-                            {cell.className && (
-                              <span
-                                className={`text-xs font-black px-2 py-0.5 rounded-lg border ${classStyle.badge}`}
-                              >
-                                {cell.className}
-                              </span>
-                            )}
-                            <span className="font-bold text-xs text-slate-800">
-                              {typeof cell.subject === "object"
-                                ? cell.subject?.name || "المادة"
-                                : cell.subject || "المادة"}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {/* Missing fields indicator */}
-                            {canEdit && lessonMissing && (
-                              <span className="bg-red-500 p-1 rounded-full animate-pulse"/>
-                              
-                            )}
-                            {canEdit && homeworkMissing && (
-                            <span className="bg-orange-500 p-1 rounded-full animate-pulse"/>
-                            )}
                             {isSuperAdmin && onEditCell && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   onEditCell(
-                                    cell,
+                                    null,
                                     currentDay,
                                     period,
-                                    cell.className || singleSelectedClass,
+                                    singleSelectedClass,
                                   )
                                 }
-                                className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-black text-blue-700 transition hover:bg-blue-100"
-                                title="تعديل المادة والمدرس والفصل والقاعة"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-blue-700"
+                                title="إضافة حصة وتحديد المادة والمدرس والفصل"
                               >
-                                <span>✎</span>
-                                <span>تعديل بيانات الحصة</span>
+                                <span>＋</span>
+                                <span>إضافة حصة</span>
                               </button>
                             )}
                           </div>
-                        </div>
+                        );
+                      }
 
-                     
+                      return visibleEntries.map((cell, entryIdx) => {
+                        const canEdit =
+                          checkCanEditCell(cell) &&
+                          !readOnly &&
+                          enableInlineEdit;
+                        const lockedCell = !canEdit;
+                        const isDirty = Boolean(localEdits[cell._id]);
+                        const isSaved = Boolean(savedRowSuccess[cell._id]);
+                        const isSaving = savingRowId === cell._id;
+                        const classStyle = getClassBadgeStyle(cell.className);
+                        const lessonMissing = isBlank(
+                          getCellValue(cell, "lessonTitle"),
+                        );
+                        const homeworkMissing = isBlank(
+                          getCellValue(cell, "homework"),
+                        );
+                        const hasMissing =
+                          canEdit && (lessonMissing || homeworkMissing);
 
-                        {/* Inline Form Fields */}
-                        <div className="space-y-2">
-                          {/* Lesson Title */}
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                                <span>📖</span>
-                                <span>عنوان الدرس:</span>
-                           
-                              </label>
-                              {cell._id && (
-                                <AILessonSuggest
-                                  cell={cell}
-                                  onApply={handleInputChange}
-                                  peerSchedules={schedules}
-                                />
-                              )}
-                            </div>
-                            {canEdit ? (
-                              <input
-                                type="text"
-                                value={getCellValue(cell, "lessonTitle")}
-                                onChange={(e) =>
-                                  handleInputChange(
-                                    cell._id,
-                                    "lessonTitle",
-                                    e.target.value,
-                                  )
-                                }
-                                placeholder="اكتب عنوان وموضوع الدرس هنا..."
-                                className={`w-full min-h-13 px-3 py-3 text-xs font-semibold text-slate-900 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all ${lessonMissing ? "bg-red-50 border-red-300 placeholder:text-red-400" : "bg-white border-gray-200"}`}
-                              />
-                            ) : (
-                              <p
-                                className={`text-xs font-bold p-2 border rounded-xl ${
-                                  isBlank(cell.lessonTitle)
-                                    ? "bg-red-50 border-red-300 text-red-700"
-                                    : "bg-slate-200/80 border-slate-300 text-slate-900"
-                                }`}
-                              >
-                                {isBlank(cell.lessonTitle) ? (
-                                  <span className="text-red-600 italic font-bold">
-                                    ⚠ لم يُسجل عنوان الدرس
-                                  </span>
-                                ) : (
-                                  cell.lessonTitle
-                                )}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Homework & Activities */}
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                                <span>📝</span>
-                                <span>الواجبات:</span>
-                                {canEdit && homeworkMissing && (
-                                  <span className="text-orange-500 mr-1">
-                                    (مطلوب ⚠)
+                        return (
+                          <div
+                            key={
+                              cell._id || `${currentDay}-${period}-${entryIdx}`
+                            }
+                            data-slot-key={`${currentDay}-${period}`}
+                            className={`p-2 rounded-2xl border shadow-xs transition-all space-y-3 ${
+                              lockedCell
+                                ? "bg-slate-100 border-slate-300 text-slate-700"
+                                : isSaved
+                                  ? "bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-300"
+                                  : isDirty
+                                    ? "bg-amber-50/60 border-amber-300 ring-1 ring-amber-300"
+                                    : hasMissing
+                                      ? "bg-white border-red-200 ring-1 ring-red-100"
+                                      : "bg-white border-gray-200"
+                            }`}
+                          >
+                            {/* Card Header */}
+                            <div className="flex items-center justify-between border-b border-gray-300  pb-2">
+                              <div className="flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-xs">
+                                  {period}
+                                </span>
+                                {cell.className && (
+                                  <span
+                                    className={`text-xs font-black px-2 py-0.5 rounded-lg border ${classStyle.badge}`}
+                                  >
+                                    {cell.className}
                                   </span>
                                 )}
-                              </label>
-                            </div>
-                            {canEdit ? (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <input
-                                  type="text"
-                                  value={getCellValue(cell, "homework")}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      cell._id,
-                                      "homework",
-                                      e.target.value,
-                                    )
-                                  }
-                                  placeholder="الواجب المنزلي (مثال: صـ 25 تمرين 3)"
-                                  className={`w-full min-h-[52px] px-3 py-3 text-xs text-slate-900 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all ${homeworkMissing ? "bg-red-50 border-red-300 placeholder:text-red-400" : "bg-white border-gray-200"}`}
-                                />
-                                <input
-                                  type="text"
-                                  value={getCellValue(cell, "activities")}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      cell._id,
-                                      "activities",
-                                      e.target.value,
-                                    )
-                                  }
-                                  placeholder="الأنشطة الصفية (اختياري)"
-                                  className="w-full min-h-[52px] px-3 py-3 text-xs text-slate-900 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-all"
-                                />
+                                <span className="font-bold text-xs text-slate-800">
+                                  {typeof cell.subject === "object"
+                                    ? cell.subject?.name || "المادة"
+                                    : cell.subject || "المادة"}
+                                </span>
                               </div>
-                            ) : (
-                              <p
-                                className={`text-xs p-2 border rounded-xl ${
-                                  isBlank(cell.homework)
-                                    ? "bg-red-50 border-red-300 text-red-700 font-bold"
-                                    : "bg-slate-200/80 border-slate-300 text-slate-800"
-                                }`}
+                              <div className="flex items-center gap-1">
+                                {/* Missing fields indicator */}
+                                {canEdit && lessonMissing && (
+                                  <span className="bg-red-500 p-1 rounded-full animate-pulse" />
+                                )}
+                                {canEdit && homeworkMissing && (
+                                  <span className="bg-orange-500 p-1 rounded-full animate-pulse" />
+                                )}
+                                {isSuperAdmin && onEditCell && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onEditCell(
+                                        cell,
+                                        currentDay,
+                                        period,
+                                        cell.className || singleSelectedClass,
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-black text-blue-700 transition hover:bg-blue-100"
+                                    title="تعديل المادة والمدرس والفصل والقاعة"
+                                  >
+                                    <span>✎</span>
+                                    <span>تعديل بيانات الحصة</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Inline Form Fields */}
+                            <div className="space-y-2">
+                              {/* Lesson Title */}
+                              <div>
+                                <div className="flex items-center justify-between mb-2">
+                                  <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                    <span>📖</span>
+                                    <span>عنوان الدرس:</span>
+                                  </label>
+                                  {cell._id && (
+                                    <AILessonSuggest
+                                      cell={cell}
+                                      onApply={handleInputChange}
+                                      peerSchedules={schedules}
+                                    />
+                                  )}
+                                </div>
+                                {canEdit ? (
+                                  <input
+                                    type="text"
+                                    value={getCellValue(cell, "lessonTitle")}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        cell._id,
+                                        "lessonTitle",
+                                        e.target.value,
+                                      )
+                                    }
+                                    placeholder="اكتب عنوان وموضوع الدرس هنا..."
+                                    className={`w-full min-h-13 px-3 py-3 text-xs font-semibold text-slate-900 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all ${lessonMissing ? "bg-red-50 border-red-300 placeholder:text-red-400" : "bg-white border-gray-200"}`}
+                                  />
+                                ) : (
+                                  <p
+                                    className={`text-xs font-bold p-2 border rounded-xl ${
+                                      isBlank(cell.lessonTitle)
+                                        ? "bg-red-50 border-red-300 text-red-700"
+                                        : "bg-slate-200/80 border-slate-300 text-slate-900"
+                                    }`}
+                                  >
+                                    {isBlank(cell.lessonTitle) ? (
+                                      <span className="text-red-600 italic font-bold">
+                                        ⚠ لم يُسجل عنوان الدرس
+                                      </span>
+                                    ) : (
+                                      cell.lessonTitle
+                                    )}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Homework & Activities */}
+                              <div>
+                                <div className="flex items-center justify-between mb-1">
+                                  <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                                    <span>📝</span>
+                                    <span>الواجبات:</span>
+                                    {canEdit && homeworkMissing && (
+                                      <span className="text-orange-500 mr-1">
+                                        (مطلوب ⚠)
+                                      </span>
+                                    )}
+                                  </label>
+                                </div>
+                                {canEdit ? (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input
+                                      type="text"
+                                      value={getCellValue(cell, "homework")}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          cell._id,
+                                          "homework",
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder="الواجب المنزلي (مثال: صـ 25 تمرين 3)"
+                                      className={`w-full min-h-13 px-3 py-3 text-xs text-slate-900 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all ${homeworkMissing ? "bg-red-50 border-red-300 placeholder:text-red-400" : "bg-white border-gray-200"}`}
+                                    />
+                                    <input
+                                      type="text"
+                                      value={getCellValue(cell, "activities")}
+                                      onChange={(e) =>
+                                        handleInputChange(
+                                          cell._id,
+                                          "activities",
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder="الأنشطة الصفية (اختياري)"
+                                      className="w-full min-h-13 px-3 py-3 text-xs text-slate-900 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-all"
+                                    />
+                                  </div>
+                                ) : (
+                                  <p
+                                    className={`text-xs p-2 border rounded-xl ${
+                                      isBlank(cell.homework)
+                                        ? "bg-red-50 border-red-300 text-red-700 font-bold"
+                                        : "bg-slate-200/80 border-slate-300 text-slate-800"
+                                    }`}
+                                  >
+                                    {isBlank(cell.homework) ? (
+                                      <span className="text-red-700 font-bold">
+                                        ⚠ الواجب غير مسجل
+                                      </span>
+                                    ) : (
+                                      `واجب: ${cell.homework}`
+                                    )}
+                                    {cell.activities
+                                      ? ` | نشاط: ${cell.activities}`
+                                      : ""}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Auto-save status */}
+                            <div className="flex items-center justify-end pt-1 border-t border-slate-100">
+                              <span
+                                className="text-[11px] font-bold"
+                                aria-live="polite"
                               >
-                                {isBlank(cell.homework) ? (
-                                  <span className="text-red-700 font-bold">
-                                    ⚠ الواجب غير مسجل
+                                {isSaving ? (
+                                  <span className="text-blue-600">
+                                    ⏳ جارٍ الحفظ تلقائيًا...
+                                  </span>
+                                ) : isDirty ? (
+                                  <span className="text-amber-600">
+                                    ● سيتم الحفظ تلقائيًا
+                                  </span>
+                                ) : isSaved ? (
+                                  <span className="text-emerald-600">
+                                    ✓ تم الحفظ تلقائيًا
                                   </span>
                                 ) : (
-                                  `واجب: ${cell.homework}`
+                                  <span className="text-slate-400">
+                                    محفوظ تلقائيًا
+                                  </span>
                                 )}
-                                {cell.activities
-                                  ? ` | نشاط: ${cell.activities}`
-                                  : ""}
-                              </p>
-                            )}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-
-                        {/* Auto-save status */}
-                        <div className="flex items-center justify-end pt-1 border-t border-slate-100">
-                          <span className="text-[11px] font-bold" aria-live="polite">
-                            {isSaving ? (
-                              <span className="text-blue-600">
-                                ⏳ جارٍ الحفظ تلقائيًا...
-                              </span>
-                            ) : isDirty ? (
-                              <span className="text-amber-600">
-                                ● سيتم الحفظ تلقائيًا
-                              </span>
-                            ) : isSaved ? (
-                              <span className="text-emerald-600">
-                                ✓ تم الحفظ تلقائيًا
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">
-                                محفوظ تلقائيًا
-                              </span>
-                            )}
+                        );
+                      });
+                    })}
+                  </div>
+                )}
+                {/* Period Cards — hidden when day is collapsed */}
+                {!isDayCollapsed && !dayHasLessons && (
+                  <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-2xl text-center text-xs font-bold text-slate-500">
+                    📭 لا توجد لك حصص في هذا اليوم لـ
+                    {selectedClassesList.length > 0 ? (
+                      <>
+                        {selectedClassesList.map((cls) => (
+                          <span
+                            key={cls}
+                            className={`text-blue-600`}
+                          >
+                            فصل: {cls}
                           </span>
-                        </div>
-                      </div>
-                    );
-                  });
-                })}
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-blue-300">•</span>
+                        <span className="bg-blue-600 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                          جميع الفصول
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-              )}
-            </div>
             );
-          }
+          },
         )}
       </div>
 
@@ -1344,10 +1465,10 @@ export default function WeeklyScheduleTable({
                 <th className="border border-slate-700 p-2 w-40 font-bold">
                   المادة والمعلم
                 </th>
-                <th className="border border-slate-700 p-2 font-bold min-w-[260px]">
+                <th className="border border-slate-700 p-2 font-bold min-w-65">
                   عنوان الدرس والموضوع
                 </th>
-                <th className="border border-slate-700 p-2 font-bold min-w-[220px]">
+                <th className="border border-slate-700 p-2 font-bold min-w-55">
                   الواجبات والأنشطة
                 </th>
                 <th className="border border-slate-700 p-2 w-36 font-bold">
@@ -1488,7 +1609,8 @@ export default function WeeklyScheduleTable({
                             </div>
                             {(cell.teacher?.name || cell.customTeacherName) && (
                               <p className="text-xs text-slate-500">
-                                👨‍🏫 {cell.teacher?.name || cell.customTeacherName}
+                                👨‍🏫{" "}
+                                {cell.teacher?.name || cell.customTeacherName}
                               </p>
                             )}
                             {cell.className && singleSelectedClass && (
@@ -1511,7 +1633,7 @@ export default function WeeklyScheduleTable({
                         className={`border border-slate-300 p-0 align-middle ${!canEdit ? "bg-slate-100/90" : ""} ${cell && isBlank(getCellValue(cell, "lessonTitle")) ? "bg-red-50/70" : ""} ${daySeparation}`}
                       >
                         {cell ? (
-                          <div className="flex flex-col h-full min-h-[92px] relative">
+                          <div className="flex flex-col h-full min-h-23 relative">
                             {canEdit && enableInlineEdit ? (
                               <input
                                 type="text"
@@ -1526,7 +1648,7 @@ export default function WeeklyScheduleTable({
                                 onFocus={() => setIsInputFocused(true)}
                                 onBlur={() => setIsInputFocused(false)}
                                 placeholder="اكتب عنوان الدرس والموضوع..."
-                                className={`w-full flex-1 min-h-[68px] px-3 py-3 text-xs font-semibold text-slate-900 border-0 rounded-none focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-blue-50/20 transition-all ${
+                                className={`w-full flex-1 min-h-17 px-3 py-3 text-xs font-semibold text-slate-900 border-0 rounded-none focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-blue-50/20 transition-all ${
                                   isBlank(getCellValue(cell, "lessonTitle"))
                                     ? "bg-red-50 placeholder:text-red-400"
                                     : "bg-white"
@@ -1602,7 +1724,7 @@ export default function WeeklyScheduleTable({
                                   className={`w-full min-h-10.5 px-3 py-2.5 text-xs text-slate-900 rounded-none focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:bg-blue-50/20 transition-all ${isBlank(getCellValue(cell, "homework")) ? "bg-red-50!  placeholder:text-red-500" : "bg-white"}`}
                                 />
                               </div>
-                              <div className="h-[1px] w-full bg-gray-600" />
+                              <div className="h-px w-full bg-gray-600" />
                               <div className="flex items-center relative">
                                 <span className="text-[10px] text-green-500 -top-1 -left-1 absolute  bg-green-300/10 p-1 rounded">
                                   نشاط{" "}

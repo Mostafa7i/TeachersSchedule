@@ -1,11 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import Sidebar from "@/components/layout/Sidebar";
-
 import NotificationBell from "@/components/notifications/NotificationBell";
+import {
+  SECTIONS_META,
+  getActiveSection,
+  stripSectionPrefix,
+  withSectionPath,
+} from "@/lib/sections";
 
 function MobileHeader() {
   const [open, setOpen] = useState(false);
@@ -65,16 +71,34 @@ function MobileHeader() {
 
 function DesktopHeader() {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const activeSection = getActiveSection(pathname);
+  const sectionMeta = SECTIONS_META[activeSection] || SECTIONS_META.middle;
 
   return (
-    <header className="hidden lg:flex bg-white border-b border-gray-200/80 py-3 items-center justify-between sticky top-0 z-30 shadow-xs">
-      <div className="flex items-center gap-2">
+    <header className="hidden lg:flex bg-white border-b border-gray-200/80 p-3 items-center justify-between sticky top-0 z-30 shadow-xs">
+      <div className="flex items-center gap-2.5">
         <span className="text-xs font-bold text-slate-500">
           نظام إدارة ومتابعة الجداول المدرسية
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${sectionMeta.badgeClass}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${sectionMeta.dotClass}`} />
+          <span>{sectionMeta.label}</span>
         </span>
       </div>
 
       <div className="flex items-center gap-4">
+        {user?.isPlatformAdmin && (
+          <Link
+            href="/platform"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition-colors"
+          >
+            <span>🌐</span>
+            <span>لوحة مدير المنصة</span>
+          </Link>
+        )}
         <NotificationBell />
         <div className="flex items-center gap-2.5 border-r border-gray-200 pr-4 mr-1">
           <div className="w-8 h-8 rounded-full bg-blue-700 flex items-center justify-center text-white font-black text-xs shadow-xs">
@@ -100,17 +124,32 @@ export default function DashboardLayout({ children }) {
   const pathname = usePathname();
 
   useEffect(() => {
+    const activeSection = getActiveSection(pathname);
+    const cleanPath = stripSectionPrefix(pathname);
+
     if (!loading && !user) {
-      router.push("/login");
+      router.push(withSectionPath("/login", activeSection));
       return;
+    }
+    if (!loading && user) {
+      // Prevent a section-scoped user from viewing another section's URL
+      if (!user.isPlatformAdmin && user.section && user.section !== activeSection) {
+        router.replace(withSectionPath(cleanPath || "/dashboard", user.section));
+        return;
+      }
+      // Redirect platform admin if they land on /dashboard directly without choosing a section
+      if (user.isPlatformAdmin && activeSection === "platform") {
+        router.replace("/platform");
+        return;
+      }
     }
     // إعادة توجيه المعلمين الذين لم يكملوا ملفهم الشخصي
     if (!loading && user && !user.isProfileComplete && !user.role?.isSystem) {
-      router.push("/complete-profile");
+      router.push(withSectionPath("/complete-profile", activeSection));
       return;
     }
     // حماية مسارات الإدارة من المستخدمين غير المصرح لهم
-    if (!loading && user && pathname?.startsWith("/dashboard/admin")) {
+    if (!loading && user && cleanPath?.startsWith("/dashboard/admin")) {
       const adminPermissions = [
         "users.view",
         "roles.view",
@@ -125,7 +164,7 @@ export default function DashboardLayout({ children }) {
       const canAccessAdmin =
         isAdmin() || adminPermissions.some((p) => hasPermission(p));
       if (!canAccessAdmin) {
-        router.replace("/dashboard/teacher");
+        router.replace(withSectionPath("/dashboard/teacher", activeSection));
       }
     }
   }, [user, loading, router, pathname, isAdmin, hasPermission]);

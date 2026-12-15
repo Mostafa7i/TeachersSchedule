@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { subjectsService } from "@/services/subjects.service";
+import { withSectionPath, getActiveSection } from "@/lib/sections";
 
 const SUBJECT_ICONS = {
   فنية: "🎨",
@@ -25,6 +26,8 @@ export default function CompleteProfilePage() {
   const { user, loading: authLoading, completeProfile, logout } = useAuth();
   const toast = useToast();
   const router = useRouter();
+  const pathname = usePathname();
+  const activeSection = getActiveSection(pathname);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -37,24 +40,29 @@ export default function CompleteProfilePage() {
   useEffect(() => {
     if (!authLoading) {
       if (!user) {
-        router.replace("/login");
+        router.replace(withSectionPath("/login", activeSection));
         return;
       }
       if (user.isProfileComplete && user.subjects && user.subjects.length > 0) {
         router.replace(
-          user.role?.isSystem ? "/dashboard/admin" : "/dashboard/teacher",
+          withSectionPath(
+            user.role?.isSystem ? "/dashboard/admin" : "/dashboard/teacher",
+            user.section || activeSection,
+          ),
         );
         return;
       }
-      if (user.name && user.name !== "معلم جديد") setName(user.name);
-      if (user.phone) setPhone(user.phone);
-      if (Array.isArray(user.subjects) && user.subjects.length > 0) {
-        setSelectedSubjectIds(
-          user.subjects.map((s) => (typeof s === "object" ? s._id : s)),
-        );
-      }
+      Promise.resolve().then(() => {
+        if (user.name && user.name !== "معلم جديد") setName(user.name);
+        if (user.phone) setPhone(user.phone);
+        if (Array.isArray(user.subjects) && user.subjects.length > 0) {
+          setSelectedSubjectIds(
+            user.subjects.map((s) => (typeof s === "object" ? s._id : s)),
+          );
+        }
+      });
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, activeSection]);
 
   // Load available subjects from backend
   useEffect(() => {
@@ -110,7 +118,9 @@ export default function CompleteProfilePage() {
       toast.success(
         `أهلاً بك أستاذ ${updatedUser.name}! تم تفعيل حسابك بنجاح 🎉`,
       );
-      router.replace("/dashboard/teacher");
+      router.replace(
+        withSectionPath("/dashboard/teacher", updatedUser?.section || activeSection),
+      );
     } catch (err) {
       const msg = err.response?.data?.message || "حدث خطأ أثناء حفظ البيانات";
       toast.error(msg);
