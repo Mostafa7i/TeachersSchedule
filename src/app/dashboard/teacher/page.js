@@ -51,7 +51,9 @@ export default function TeacherDashboardPage() {
         setSettings(settingsRes.data || null);
 
         if (activeWeek) {
-          const schedulesRes = await schedulesService.getForTeacher(activeWeek._id);
+          const schedulesRes = await schedulesService.getForTeacher(
+            activeWeek._id,
+          );
           setSchedules(schedulesRes.data?.schedules || []);
         }
       } catch (error) {
@@ -65,9 +67,6 @@ export default function TeacherDashboardPage() {
 
     loadInitialData();
   }, [authLoading, user, toast]);
-
-
-
 
   const effectiveDays =
     currentWeek?.activeDays?.length > 0
@@ -93,16 +92,16 @@ export default function TeacherDashboardPage() {
   ).length;
   const isExemptHw = (item) =>
     /بدنية|رياضة|حياتية/.test(
-      (typeof item.subject === "object"
-        ? item.subject?.name
-        : item.subject) || "",
+      (typeof item.subject === "object" ? item.subject?.name : item.subject) ||
+        "",
     );
   const missingHomeworkCount = visibleSchedules.filter(
     (item) => !isExemptHw(item) && isBlank(item.homework),
   ).length;
   const incompleteSlotsCount = visibleSchedules.filter(
     (item) =>
-      isBlank(item.lessonTitle) || (!isExemptHw(item) && isBlank(item.homework)),
+      isBlank(item.lessonTitle) ||
+      (!isExemptHw(item) && isBlank(item.homework)),
   ).length;
   const completedPlansCount = totalAssignedClasses - missingTitleCount;
   const homeworksCount = totalAssignedClasses - missingHomeworkCount;
@@ -125,11 +124,15 @@ export default function TeacherDashboardPage() {
             📋
           </div>
           <div className="mx-auto mt-4 max-w-xl space-y-1.5">
-            <h2 id="empty-schedule-title" className="text-lg font-black text-gray-900 sm:text-xl">
+            <h2
+              id="empty-schedule-title"
+              className="text-lg font-black text-gray-900 sm:text-xl"
+            >
               لم يتم تعيين جدول حصص لحسابك لهذا الأسبوع بعد
             </h2>
             <p className="text-xs font-medium leading-relaxed text-gray-600 sm:text-sm">
-              إذا أعدت إدارة المدرسة الجدول مسبقاً، يمكنك اختياره وربطه بحسابك للبدء في كتابة عناوين الدروس والواجبات.
+              إذا أعدت إدارة المدرسة الجدول مسبقاً، يمكنك اختياره وربطه بحسابك
+              للبدء في كتابة عناوين الدروس والواجبات.
             </p>
           </div>
           <button
@@ -145,9 +148,13 @@ export default function TeacherDashboardPage() {
 
       <section className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-linear-to-l from-slate-900 via-blue-900 to-indigo-950 p-4 text-white shadow-xl sm:p-8 md:flex-row md:items-center">
         <div className="max-w-2xl space-y-1">
-          <h1 className="text-xl font-black sm:text-3xl">مرحباً، {user?.name || "معلمنا"}</h1>
+          <h1 className="text-xl font-black sm:text-3xl">
+            مرحباً، {user?.name || "معلمنا"}
+          </h1>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs font-medium text-blue-200">المواد المسندة:</span>
+            <span className="text-xs font-medium text-blue-200">
+              المواد المسندة:
+            </span>
             {user?.subjects?.length ? (
               user.subjects.map((subject) => (
                 <span
@@ -166,24 +173,51 @@ export default function TeacherDashboardPage() {
 
         <div className="flex w-full items-center justify-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-1 text-center backdrop-blur-md sm:w-auto sm:px-6">
           <div>
-            <span className="block text-2xl font-black text-white">{loading ? <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p> : totalAssignedClasses}</span>
-            <span className="text-[11px] font-semibold text-blue-200">حصصك بالجدول</span>
+            <span className="block text-2xl font-black text-white">
+              {loading ? (
+                <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p>
+              ) : (
+                totalAssignedClasses
+              )}
+            </span>
+            <span className="text-[11px] font-semibold text-blue-200">
+              حصصك بالجدول
+            </span>
           </div>
           <div className="h-8 w-px bg-white/20" aria-hidden="true" />
           <div>
-            <span className="block text-2xl font-black text-emerald-300">{loading ? <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p> : completedPlansCount}</span>
-            <span className="text-[11px] font-semibold text-blue-200">دروس لها عنوان</span>
+            <span className="block text-2xl font-black text-emerald-300">
+              {loading ? (
+                <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p>
+              ) : (
+                completedPlansCount
+              )}
+            </span>
+            <span className="text-[11px] font-semibold text-blue-200">
+              دروس لها عنوان
+            </span>
           </div>
           <div className="h-8 w-px bg-white/20" aria-hidden="true" />
           <div>
-            <span className="block text-2xl font-black text-amber-300">{loading ? <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p> : homeworksCount}</span>
-            <span className="text-[11px] font-semibold text-blue-200">واجبات مسجلة</span>
+            <span className="block text-2xl font-black text-amber-300">
+              {loading ? (
+                <p className="w-5 h-5 border-2 border-b border-b-indigo-400 mx-auto rounded-full animate-spin"></p>
+              ) : (
+                homeworksCount
+              )}
+            </span>
+            <span className="text-[11px] font-semibold text-blue-200">
+              واجبات مسجلة
+            </span>
           </div>
         </div>
       </section>
 
       <div className="flex flex-col items-stretch justify-between gap-4 border-b border-gray-200 sm:flex-row sm:items-center">
-        <nav aria-label="أقسام لوحة المعلم" className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-gray-100 p-1">
+        <nav
+          aria-label="أقسام لوحة المعلم"
+          className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-gray-100 p-1"
+        >
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -199,13 +233,16 @@ export default function TeacherDashboardPage() {
               <span aria-hidden="true">{tab.icon}</span>
               <span>{tab.label}</span>
               {tab.id === "plan" && hasIncompletePlan && (
-                <span className="h-2 w-2 rounded-full bg-red-600" title="توجد بيانات ناقصة" aria-label="توجد بيانات ناقصة" />
+                <span
+                  className="h-2 w-2 rounded-full bg-red-600"
+                  title="توجد بيانات ناقصة"
+                  aria-label="توجد بيانات ناقصة"
+                />
               )}
             </button>
           ))}
         </nav>
       </div>
-
 
       <ErrorBoundary title="تعذر عرض بيانات خطة المعلم">
         {loading ? (
@@ -214,7 +251,6 @@ export default function TeacherDashboardPage() {
           </div>
         ) : activeTab === "settings" ? (
           <TeacherSettingsView />
-        
         ) : activeTab === "timetable" ? (
           <div className="space-y-4">
             <TeacherTimetableGrid
@@ -246,7 +282,9 @@ export default function TeacherDashboardPage() {
       />
 
       <TeacherOnboardingModal
-        isOpen={Boolean(user && !user.isProfileComplete && !user.role?.isSystem)}
+        isOpen={Boolean(
+          user && !user.isProfileComplete && !user.role?.isSystem,
+        )}
         onComplete={() => window.location.reload()}
       />
     </main>

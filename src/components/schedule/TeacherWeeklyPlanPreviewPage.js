@@ -8,7 +8,6 @@ import { subjectsService } from "@/services/subjects.service";
 import { settingsService } from "@/services/settings.service";
 import WeekNavigator from "@/components/schedule/WeekNavigator";
 import WeeklyScheduleTable from "@/components/schedule/WeeklyScheduleTable";
-import ExportButtons from "@/components/schedule/ExportButtons";
 import TeacherOnboardingModal from "@/components/auth/TeacherOnboardingModal";
 import { TableSkeleton } from "@/components/ui";
 
@@ -208,6 +207,7 @@ export default function TeacherWeeklyPlanPreviewPage({
   };
 
   return (
+  
     <div className="space-y-3 max-w-full ">
       {/* Controls: Week Navigator + Export Buttons */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -226,7 +226,7 @@ export default function TeacherWeeklyPlanPreviewPage({
         /> */}
       </div>
       {/* Class Filter Bar with Distinct Colors (Multi-select) */}
-      <div className="bg-white/10 backdrop-blur-md sticky z-50  top-0 rounded-md p-2 w-full  border border-gray-300 shadow-md  items-center justify-between gap-2">
+      <div className="bg-white/10 backdrop-blur-md sticky z-40  top-0 rounded-md p-2 w-full  border border-gray-300 shadow-md  items-center justify-between gap-2">
         <div className="text-xs mb-1 font-bold text-gray-700 flex items-center gap-1.5 flex-wrap">
           <span>🏫</span>
           <p>تصفية حسب الفصل:</p>

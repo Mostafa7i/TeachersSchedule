@@ -12,6 +12,7 @@ import {
   stripSectionPrefix,
   withSectionPath,
 } from "@/lib/sections";
+import Footer from "@/components/layout/Footer";
 
 function MobileHeader() {
   const [open, setOpen] = useState(false);
@@ -190,12 +191,13 @@ export default function DashboardLayout({ children }) {
       <div className="hidden lg:flex shrink-0">
         <Sidebar />
       </div>
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0  justify-between  h-dvh overflow-hidden">
         <DesktopHeader />
         <MobileHeader />
         <main className="flex-1 overflow-y-auto overflow-x-hidden max-w-full">
           {children}
         </main>
+        <Footer/>
       </div>
     </div>
   );

@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import TeacherOnboardingModal from "@/components/auth/TeacherOnboardingModal";
 import {
   SECTIONS_META,
   SCHOOL_SECTIONS,
@@ -114,7 +113,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [credentialsLoading, setCredentialsLoading] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const tokenClientRef = useRef(null);
 
@@ -144,9 +142,9 @@ export default function LoginPage() {
 
   // Auto-redirect already-authenticated users (keeps teachers logged in seamlessly)
   useEffect(() => {
-    if (authLoading || !user || showOnboarding) return;
+    if (authLoading || !user) return;
     router.replace(resolvePostLoginRoute(user));
-  }, [authLoading, user, showOnboarding, router, resolvePostLoginRoute]);
+  }, [authLoading, user, router, resolvePostLoginRoute]);
 
   const handleGoogleAuthSuccess = useCallback(
     async (payload) => {
@@ -159,7 +157,8 @@ export default function LoginPage() {
         setPendingGooglePayload(null);
 
         if (!loggedUser.isProfileComplete && !loggedUser.role?.isSystem) {
-          setShowOnboarding(true);
+          toast.success("تم ربط حساب Google بنجاح! يرجى إكمال خطوات التسجيل 📝");
+          router.replace(resolvePostLoginRoute(loggedUser));
         } else {
           toast.success(`مرحباً أ. ${loggedUser.name} 👋`);
           router.replace(resolvePostLoginRoute(loggedUser));
@@ -760,15 +759,6 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-
-      {/* Obligatory Post-Login Teacher Onboarding Modal */}
-      <TeacherOnboardingModal
-        isOpen={showOnboarding}
-        onComplete={() => {
-          setShowOnboarding(false);
-          router.replace(withSectionPath("/dashboard/teacher", activeSection));
-        }}
-      />
     </div>
   );
 }
