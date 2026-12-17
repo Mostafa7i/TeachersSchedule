@@ -620,13 +620,13 @@ export default function AdminTeacherTimetablesPage() {
       </div>
 
       {/* 3 Main Distinct Sections Navigation */}
-      <section className="bg-white rounded-[1.5rem] p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-4 no-print">
+      <section className="bg-white rounded-3xl p-3.5  sm:p-4 border border-slate-200 shadow-sm space-y-4 no-print">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {/* Tab 1: Master School Timetable */}
           <button
             type="button"
             onClick={() => setActiveMainTab("master")}
-            className={`p-3.5 rounded-2xl text-right transition-all cursor-pointer flex items-center gap-3 border ${
+            className={`p-3.5 rounded-2xl border-slate-900  text-right transition-all cursor-pointer flex items-center gap-3 border-2 ${
               activeMainTab === "master"
                 ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-slate-900/10"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -645,10 +645,10 @@ export default function AdminTeacherTimetablesPage() {
           <button
             type="button"
             onClick={() => setActiveMainTab("single")}
-            className={`p-3.5 rounded-2xl text-right transition-all cursor-pointer flex items-center gap-3 border ${
+            className={`p-3.5 rounded-2xl   text-right transition-all cursor-pointer flex items-center gap-3 border-2  ${
               activeMainTab === "single"
                 ? "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-600/20"
-                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                : "bg-slate-50 text-slate-700 border-blue-600 hover:bg-slate-100"
             }`}
           >
             <span className="text-2xl">👨‍🏫</span>
@@ -667,10 +667,10 @@ export default function AdminTeacherTimetablesPage() {
               setActiveMainTab("templates");
               fetchTemplates();
             }}
-            className={`p-3.5 rounded-2xl text-right transition-all cursor-pointer flex items-center gap-3 border ${
+            className={`p-3.5 rounded-2xl text-right transition-all cursor-pointer flex items-center gap-3 border-2 ${
               activeMainTab === "templates"
                 ? "bg-emerald-600 text-white border-emerald-600 shadow-md ring-2 ring-emerald-600/20"
-                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                : "bg-slate-50 text-slate-700 border-emerald-600 hover:bg-slate-100"
             }`}
           >
             <span className="text-2xl">📋</span>

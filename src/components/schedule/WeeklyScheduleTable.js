@@ -726,40 +726,154 @@ export default function WeeklyScheduleTable({
         </div>
       )}
       {/* Verify Plan Completion Action Bar */}
-      {!readOnly && enableInlineEdit && fullWeekAudit.totalCells > 0 && (
-        <div className="no-print no-export flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/50 px-3 py-1.5 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+      
+{!readOnly && enableInlineEdit && fullWeekAudit.totalCells > 0 && (
+  <div
+    dir="rtl"
+    className="no-print no-export group relative overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm transition-all duration-300 hover:shadow-md"
+  >
+    {/* شريط التقدم العلوي */}
+    <div className="absolute inset-x-0 top-0 h-1 bg-slate-100">
+      <div
+        className={`h-full transition-all duration-700 ease-out ${
+          fullWeekAudit.completedAll
+            ? "bg-emerald-500"
+            : "bg-linear-to-l from-amber-400 to-orange-500"
+        }`}
+        style={{
+          width: `${Math.round(
+            ((fullWeekAudit.totalCells - fullWeekAudit.missingItems.length) /
+              fullWeekAudit.totalCells) *
+              100
+          )}%`,
+        }}
+      />
+    </div>
+
+    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5">
+      {/* الحالة */}
+      <div className="flex items-start gap-3.5 sm:items-center">
+        {/* أيقونة الحالة */}
+        <div
+          className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${
+            fullWeekAudit.completedAll
+              ? "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100"
+              : "bg-amber-50 text-amber-600 ring-1 ring-amber-100"
+          }`}
+        >
+          {fullWeekAudit.completedAll ? (
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          ) : (
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+          )}
+
+          {/* نقطة نبض عند النواقص */}
+          {!fullWeekAudit.completedAll && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
+            </span>
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium tracking-wide text-slate-400">
+              حالة الخطة الأسبوعية
+            </span>
+
+            {/* نسبة الإنجاز */}
             <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                fullWeekAudit.completedAll ? "bg-emerald-500" : "bg-amber-500"
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                fullWeekAudit.completedAll
+                  ? "bg-emerald-100 text-emerald-700"
+                  : "bg-amber-100 text-amber-700"
               }`}
-            />
-            <span>
-              حالة الخطة:{" "}
-              <strong
-                className={
-                  fullWeekAudit.completedAll
-                    ? "text-emerald-700"
-                    : "text-amber-700"
-                }
-              >
-                {fullWeekAudit.completedAll
-                  ? "مكتملة 100%"
-                  : `${fullWeekAudit.missingItems.length} حصة بها نواقص`}
-              </strong>
+            >
+              {Math.round(
+                ((fullWeekAudit.totalCells - fullWeekAudit.missingItems.length) /
+                  fullWeekAudit.totalCells) *
+                  100
+              )}
+              %
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCheckPlanCompletion}
-            className="inline-flex w-full justify-center items-center gap-1.5 rounded-xl bg-slate-700 hover:bg-blue-700 px-3.5 py-2 text-xs font-black text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <span>🔍</span>
-            <span>تأكد من انتهاء الخطة</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3
+              className={`text-sm font-bold leading-tight sm:text-[15px] ${
+                fullWeekAudit.completedAll
+                  ? "text-emerald-800"
+                  : "text-amber-800"
+              }`}
+            >
+              {fullWeekAudit.completedAll
+                ? "الخطة مكتملة بنجاح ✨"
+                : "الخطة تحتاج إلى مراجعة"}
+            </h3>
+
+            {!fullWeekAudit.completedAll && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-100">
+                <span className="font-black tabular-nums">
+                  {fullWeekAudit.missingItems.length}
+                </span>
+                <span>حصة بها نواقص</span>
+              </span>
+            )}
+          </div>
+
+          {/* ملخص سريع */}
+          <p className="text-xs text-slate-500">
+            {fullWeekAudit.completedAll
+              ? "كل الحصص مكتملة وجاهزة للمراجعة النهائية"
+              : `تم إنجاز ${fullWeekAudit.totalCells - fullWeekAudit.missingItems.length} من ${fullWeekAudit.totalCells} حصة`}
+          </p>
         </div>
-      )}
+      </div>
+
+      {/* الأزرار */}
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        {/* زر الفحص الرئيسي */}
+        <button
+          type="button"
+          onClick={handleCheckPlanCompletion}
+          className={`group/btn relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-3 text-xs font-bold text-white shadow-sm transition-all duration-200 sm:w-auto ${
+            fullWeekAudit.completedAll
+              ? "bg-emerald-600 hover:bg-emerald-700 hover:shadow-emerald-200/50"
+              : "bg-slate-800 hover:bg-blue-700 hover:shadow-blue-200/40"
+          } hover:-translate-y-0.5 active:translate-y-0`}
+        >
+          {/* تأثير اللمعان */}
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-500 group-hover/btn:translate-x-full" />
+
+          <svg
+            className="h-4 w-4 transition-transform duration-200 group-hover/btn:scale-110"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+            />
+          </svg>
+          <span>فحص اكتمال الخطة</span>
+        </button>
+
+    
+      </div>
+    </div>
+
+
+  </div>
+)}
+
 
       {/* View Switcher Controls on Mobile */}
       <div className="flex md:hidden items-center justify-between bg-sky-700 p-1 rounded-2xl text-xs no-print no-export shadow-sm">
@@ -792,59 +906,7 @@ export default function WeeklyScheduleTable({
           mobileLayout === "cards" ? "block md:hidden space-y-3.5" : "hidden"
         }`}
       >
-        {/* ── Mobile Progress Summary ── */}
-        {(() => {
-          const allEditableCells = activeSchedules.filter(
-            (c) =>
-              daysList.includes(c.day) &&
-              periodsList.includes(Number(c.period)) &&
-              (canEditAny ? true : checkCanEditCell(c)),
-          );
-          const totalCells = allEditableCells.length;
-          const missingLesson = allEditableCells.filter((c) =>
-            isBlank(getCellValue(c, "lessonTitle")),
-          ).length;
-          const missingHomework = allEditableCells.filter(
-            (c) =>
-              !isHomeworkExemptSubject(c.subject) &&
-              isBlank(getCellValue(c, "homework")),
-          ).length;
-          if (
-            totalCells === 0 ||
-            (missingLesson === 0 && missingHomework === 0)
-          ) {
-            return null;
-          }
-
-          return (
-            <div className="rounded-2xl border p-2 text-xs font-bold bg-amber-50 border-amber-200 text-amber-900">
-              <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-1.5">
-                  📋
-                  <span>ملخص إنجاز الخطة :</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white">
-                  {Math.round(
-                    ((totalCells - missingLesson) / totalCells) * 100,
-                  )}
-                  %
-                </span>
-              </div>
-              <div className="flex items-center gap-3 flex-wrap">
-                {missingLesson > 0 && (
-                  <span className="flex items-center gap-1 text-red-700 bg-red-100 px-2 py-0.5 rounded-lg">
-                    📖 {missingLesson} درس ناقص
-                  </span>
-                )}
-                {missingHomework > 0 && (
-                  <span className="flex items-center gap-1 text-orange-700 bg-orange-100 px-2 py-0.5 rounded-lg">
-                    📝 {missingHomework} واجب ناقص
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })()}
+  
 
         {/* Day Selector Pills — "الكل" is default */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar">
@@ -1474,7 +1536,7 @@ export default function WeeklyScheduleTable({
                 <th className="border border-slate-700 p-2 w-36 font-bold">
                   الملاحظات
                 </th>
-                <th className="border border-slate-700 p-2 w-28 text-center font-bold no-export no-print">
+                <th className="border border-slate-700 p-2 w-24 text-center font-bold no-export no-print">
                   الحالة
                 </th>
               </tr>

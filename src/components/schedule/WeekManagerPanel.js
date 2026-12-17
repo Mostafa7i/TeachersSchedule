@@ -201,7 +201,7 @@ export default function WeekManagerPanel({
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
-          className="flex-1 flex justify-center  items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2 text-nowrap  py-2.5 rounded-xl transition-all border border-slate-200"
+          className="flex-1 flex justify-center  items-center gap-1.5 bg-slate-200 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2 text-nowrap  py-2.5 rounded-xl transition-all border border-slate-200"
           title="عرض وإدارة كل الأسابيع"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -148,7 +148,9 @@ export default function AdminSchedulesPage() {
     setActiveDay(day);
     setActivePeriod(period);
     setActiveDefaultClass(
-      classForCell || (selectedClasses.length === 1 ? selectedClasses[0] : "") || "",
+      classForCell ||
+        (selectedClasses.length === 1 ? selectedClasses[0] : "") ||
+        "",
     );
     setEditModalOpen(true);
   };
@@ -227,49 +229,104 @@ export default function AdminSchedulesPage() {
         : currentWeek?.label || "الخطة_الأسبوعية";
 
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-50/80 p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6">
+    <div
+      dir="rtl"
+      className="min-h-screen bg-slate-50/80 p-3 sm:p-5 lg:p-4 space-y-5 sm:space-y-6"
+    >
       {/* Page Header */}
-      <header className="relative overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5 shadow-sm no-print">
-        <div className="absolute -left-16 -top-20 h-52 w-52 rounded-full bg-blue-100/60 blur-3xl pointer-events-none" />
+
+      {/* Week Navigator Bar + Week Manager */}
+      <section className="flex justify-center md:justify-between flex-wrap items-center">
+        <div className="absolute -left-16 -top-20 h-52 w-52 rounded bg-blue-100/60 blur-3xl pointer-events-none" />
         <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white text-lg shadow-sm">▦</span>
-              <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-black text-blue-700">إدارة الجداول</span>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white text-lg shadow-sm">
+                ▦
+              </span>
+              <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[11px] font-black text-blue-700">
+                إدارة الجداول
+              </span>
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-5 flex-wrap">
-          {/* Share for WhatsApp button */}
-          <button
-            type="button"
-            onClick={() => handleOpenShare(selectedClasses[0] || "")}
-            aria-label="مشاركة الخطة الأسبوعية عبر واتساب"
-            className="flex flex-1  items-center justify-center gap-2 bg-linear-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 text-white  sm:text-sm font-extrabold p-2  rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
-            title="إنشاء بطاقة مصممة للفصل ومشاركتها عبر واتساب"
-          >
-            <span className="text-base">📲</span>
-            <span>تصدير PDF</span>
-          </button>
+            {/* Share for WhatsApp button */}
 
-          <button className="cursor-pointer" title="المزيد" onClick={() => setOpenBtns(!openBtns)}><MoreHorizontalIcon/></button>
+            <button
+              onClick={() => setOpenBtns(!openBtns)}
+              className="bg-linear-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 text-white  sm:text-sm font-extrabold p-2  rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
+              title="إنشاء بطاقة مصممة للفصل ومشاركتها عبر واتساب"
+            >
+              تصدير PDF
+            </button>
 
-          {openBtns &&(
-          <ExportButtons
-            targetElementId="weekly-schedule-print-container"
-            weekLabel={exportFilename}
-          />
-          )}
+            {openBtns && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4"
+                onClick={() => setOpenBtns(false)}
+              >
+                <div
+                  className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-200"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-800">
+                        تصدير الجدول
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        اختر طريقة تصدير الجدول الأسبوعي
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => setOpenBtns(false)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-red-100 hover:text-red-600"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* Body */}
+                  <div className="p-6">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShare(selectedClasses[0] || "")}
+                      aria-label="مشاركة الخطة الأسبوعية عبر واتساب"
+                      className="flex flex-1 w-full mb-4 items-center justify-center gap-2 bg-linear-to-r from-lime-600 to-lime-800 hover:from-lime-700 hover:to-lime-900 text-white  sm:text-sm font-extrabold p-2  rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer border border-emerald-500"
+                      title="إنشاء بطاقة مصممة للفصل ومشاركتها عبر واتساب"
+                    >
+                      <span>تصدير PDF ملون</span>
+                      <span className="text-base">📲</span>
+                    </button>
+                    <ExportButtons
+                      targetElementId="weekly-schedule-print-container"
+                      weekLabel={exportFilename}
+                    />
+                  </div>
+
+                  {/* Footer */}
+                  <div className="flex justify-end border-t border-slate-100 px-6 py-4">
+                    <button
+                      onClick={() => setOpenBtns(false)}
+                      className="rounded-lg bg-slate-100 px-5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-200"
+                    >
+                      إغلاق
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-        </div>
-      </header>
-
-      {/* Week Navigator Bar + Week Manager */}
-      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden no-print">
+        {/* -------------------------------------------------------------- */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 sm:p-4 border-b border-slate-100">
           {/* Week selector / nav */}
           <div className="flex-1 min-w-0">
             <WeekNavigator
+              loading={loading}
               weeks={weeks}
               currentWeek={currentWeek}
               onSelectWeek={handleSelectWeek}
@@ -280,32 +337,38 @@ export default function AdminSchedulesPage() {
             />
           </div>
           {/* Week management actions */}
-            <WeekManagerPanel
-              weeks={weeks}
-              currentWeek={currentWeek}
-              onWeekCreated={(newWeek) => {
-                setWeeks((prev) => [...prev, newWeek]);
-              }}
-              onWeekUpdated={(updated) => {
-                setWeeks((prev) => prev.map((w) => w._id === updated._id ? updated : w));
-              }}
-              onWeekDeleted={(deletedId) => {
-                setWeeks((prev) => prev.filter((w) => w._id !== deletedId));
-                if (currentWeek?._id === deletedId) {
-                  const remaining = weeks.filter((w) => w._id !== deletedId);
-                  if (remaining.length > 0) handleSelectWeek(remaining[remaining.length - 1]);
-                  else { setCurrentWeek(null); setSchedules([]); }
+          <WeekManagerPanel
+            weeks={weeks}
+            currentWeek={currentWeek}
+            onWeekCreated={(newWeek) => {
+              setWeeks((prev) => [...prev, newWeek]);
+            }}
+            onWeekUpdated={(updated) => {
+              setWeeks((prev) =>
+                prev.map((w) => (w._id === updated._id ? updated : w)),
+              );
+            }}
+            onWeekDeleted={(deletedId) => {
+              setWeeks((prev) => prev.filter((w) => w._id !== deletedId));
+              if (currentWeek?._id === deletedId) {
+                const remaining = weeks.filter((w) => w._id !== deletedId);
+                if (remaining.length > 0)
+                  handleSelectWeek(remaining[remaining.length - 1]);
+                else {
+                  setCurrentWeek(null);
+                  setSchedules([]);
                 }
-              }}
-              onSelectWeek={(week) => {
-                handleSelectWeek(week);
-              }}
-            />
+              }
+            }}
+            onSelectWeek={(week) => {
+              handleSelectWeek(week);
+            }}
+          />
         </div>
       </section>
 
       {/* Class Selector Tabs Bar */}
-      <section className="bg-white rounded-[1.5rem] p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-3 no-print">
+      <section className="bg-white rounded-3xl p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-3 no-print">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-800 flex-wrap">
             <span className="text-base">🏫</span>
@@ -384,7 +447,7 @@ export default function AdminSchedulesPage() {
       </section>
 
       {/* Filtering Bar */}
-      <section className="bg-slate-100/80 rounded-[1.5rem] p-3 sm:p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+      <section className="bg-slate-100/80 rounded-3xl p-3 sm:p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <span className="text-xs font-bold text-gray-600">تصفية إضافية:</span>
 
@@ -392,7 +455,7 @@ export default function AdminSchedulesPage() {
           <select
             value={filterTeacher}
             onChange={(e) => handleFilterTeacherChange(e.target.value)}
-            className="min-w-[190px] px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"
+            className="min-w-47.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"
           >
             <option value="">جميع المعلمين (الكل)</option>
             {teachers.map((t) => (
@@ -406,7 +469,7 @@ export default function AdminSchedulesPage() {
           <select
             value={filterSubject}
             onChange={(e) => handleFilterSubjectChange(e.target.value)}
-            className="min-w-[190px] px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"
+            className="min-w-47.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"
           >
             <option value="">جميع المواد الدراسية (الكل)</option>
             {subjects.map((s) => (
@@ -497,36 +560,36 @@ export default function AdminSchedulesPage() {
 
       {/* Main Schedule Table / Export Artifact */}
       <section className="rounded-[1.75rem] border border-slate-200 bg-white shadow-sm overflow-hidden">
-      {loading ? (
-        <div className="bg-white rounded-3xl p-2 sm:p-7 border border-slate-200 shadow-sm">
-          <TableSkeleton rows={8} cols={6} />
-        </div>
-      ) : (
-        <WeeklyScheduleTable
-          week={currentWeek}
-          schedules={schedules}
-          settings={settings}
-          subjects={subjects}
-          selectedClass={selectedClasses}
-          onSelectClass={(cls) => toggleClassFilter(cls)}
-          onEditCell={handleEditCell}
-          onSaveCell={async (formData) => {
-            if (!formData.id) return;
-            await schedulesService.update(formData.id, formData);
-            setSchedules((prev) =>
-              prev.map((item) =>
-                item._id === formData.id ? { ...item, ...formData } : item,
-              ),
-            );
-          }}
-          onBulkSave={async (updates) => {
-            await schedulesService.bulkUpdateLessons(updates);
-            if (currentWeek) fetchSchedules(currentWeek._id);
-          }}
-          onShareClass={handleOpenShare}
-          enableInlineEdit={true}
-        />
-      )}
+        {loading ? (
+          <div className="bg-white rounded-3xl p-2 sm:p-7 border border-slate-200 shadow-sm">
+            <TableSkeleton rows={8} cols={6} />
+          </div>
+        ) : (
+          <WeeklyScheduleTable
+            week={currentWeek}
+            schedules={schedules}
+            settings={settings}
+            subjects={subjects}
+            selectedClass={selectedClasses}
+            onSelectClass={(cls) => toggleClassFilter(cls)}
+            onEditCell={handleEditCell}
+            onSaveCell={async (formData) => {
+              if (!formData.id) return;
+              await schedulesService.update(formData.id, formData);
+              setSchedules((prev) =>
+                prev.map((item) =>
+                  item._id === formData.id ? { ...item, ...formData } : item,
+                ),
+              );
+            }}
+            onBulkSave={async (updates) => {
+              await schedulesService.bulkUpdateLessons(updates);
+              if (currentWeek) fetchSchedules(currentWeek._id);
+            }}
+            onShareClass={handleOpenShare}
+            enableInlineEdit={true}
+          />
+        )}
       </section>
 
       {/* Edit Cell Modal */}
@@ -564,18 +627,18 @@ export default function AdminSchedulesPage() {
         loading={copying}
       />
 
-{/* PDF Timetable Import Modal */}
-<PdfTimetableImportModal
-  isOpen={pdfModalOpen}
-  onClose={() => setPdfModalOpen(false)}
-  weeks={weeks}
-  currentWeek={currentWeek}
-  teachers={teachers}
-  subjects={subjects}
-  onImportSuccess={() => {
-    if (currentWeek) fetchSchedules(currentWeek._id);
-  }}
-/>
+      {/* PDF Timetable Import Modal */}
+      <PdfTimetableImportModal
+        isOpen={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        weeks={weeks}
+        currentWeek={currentWeek}
+        teachers={teachers}
+        subjects={subjects}
+        onImportSuccess={() => {
+          if (currentWeek) fetchSchedules(currentWeek._id);
+        }}
+      />
 
       {/* WhatsApp Share Card Modal */}
       <ClassScheduleShareModal
